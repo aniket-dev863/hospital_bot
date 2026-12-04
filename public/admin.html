@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hospital POC Admin Dashboard</title>
+    <style>
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        max-width: 1150px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+      .card {
+        background: #fff;
+        padding: 1.25rem;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        margin-bottom: 1.5rem;
+      }
+      .row {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .stats {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+      }
+      .stat-box {
+        background: #fff;
+        padding: 0.9rem 1.25rem;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        flex: 1;
+      }
+      .stat-num {
+        font-size: 1.6rem;
+        font-weight: 700;
+      }
+      input,
+      select,
+      button {
+        padding: 0.55rem 0.75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 0.92rem;
+      }
+      button {
+        background: #0284c7;
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover {
+        background: #0369a1;
+      }
+      button.tab {
+        background: #e2e8f0;
+        color: #0f172a;
+      }
+      button.tab.active {
+        background: #0f172a;
+        color: #fff;
+      }
+      button.warn {
+        background: #d97706;
+        padding: 0.3rem 0.6rem;
+        font-size: 0.8rem;
+      }
+      button.del {
+        background: #dc2626;
+        padding: 0.3rem 0.6rem;
+        font-size: 0.8rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 0.75rem;
+        font-size: 0.9rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.6rem;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      th {
+        background: #f8fafc;
+      }
+      tr.booked-row {
+        background: #fef2f2;
+      }
+      .free {
+        background: #dcfce7;
+        color: #166534;
+        padding: 2px 8px;
+        border-radius: 99px;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+      .booked {
+        background: #fee2e2;
+        color: #991b1b;
+        padding: 2px 8px;
+        border-radius: 99px;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      class="row"
+      style="justify-content: space-between; margin-bottom: 1rem"
+    >
+      <h2>🏥 CityCare Hospital — Slot & Booking Operations</h2>
+      <div class="row">
+        <input
+          id="adminKey"
+          type="password"
+          value="admin123"
+          placeholder="Admin Key"
+          style="width: 130px"
+        />
+        <button onclick="refreshAll()">↻ Refresh Live DB</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-box">
+        <div>Booked Slots</div>
+        <div class="stat-num" style="color: #dc2626" id="bookedCount">0</div>
+      </div>
+      <div class="stat-box">
+        <div>Free Slots</div>
+        <div class="stat-num" style="color: #16a34a" id="freeCount">0</div>
+      </div>
+      <div class="stat-box">
+        <div>Total Published</div>
+        <div class="stat-num" id="totalCount">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>➕ Generate 20-Minute Appointment Slots</h3>
+      <div class="row">
+        <select id="docSelect"></select>
+        <input id="slotDate" type="date" value="2026-12-06" />
+        <input id="startTime" type="time" value="14:00" />
+        <input
+          id="slotCount"
+          type="number"
+          value="5"
+          min="1"
+          max="15"
+          style="width: 80px"
+          title="Number of 20-min slots"
+        />
+        <button onclick="createBulkSlots()">Generate 20-Min Slots</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content: space-between">
+        <h3>🗓️ Doctor Slots & Live Patient Bookings</h3>
+        <div class="row">
+          <button class="tab active" id="tab-ALL" onclick="setFilter('ALL')">
+            All Slots
+          </button>
+          <button class="tab" id="tab-Booked" onclick="setFilter('Booked')">
+            Booked Only
+          </button>
+          <button class="tab" id="tab-Free" onclick="setFilter('Free')">
+            Free Only
+          </button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Slot ID</th>
+            <th>Doctor (Specialty)</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Status</th>
+            <th>Booking ID</th>
+            <th>Patient Details (Name / Age / Phone)</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="slotsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>👩‍⚕️ Reception Handoff Alerts</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Patient Phone</th>
+            <th>Message</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="handoffBody"></tbody>
+      </table>
+    </div>
+
+    <script>
+      let allSlots = [];
+      let currentFilter = "ALL";
+
+      const getHeaders = () => ({
+        "Content-Type": "application/json",
+        "x-admin-key": document.getElementById("adminKey").value,
+      });
+
+      function setFilter(filter) {
+        currentFilter = filter;
+        ["ALL", "Booked", "Free"].forEach((f) => {
+          document
+            .getElementById(`tab-${f}`)
+            .classList.toggle("active", f === filter);
+        });
+        renderSlots();
+      }
+
+      function renderSlots() {
+        const filtered =
+          currentFilter === "ALL"
+            ? allSlots
+            : allSlots.filter((s) => s.status === currentFilter);
+
+        document.getElementById("slotsBody").innerHTML = filtered.length
+          ? filtered
+              .map(
+                (s) => `
+            <tr class="${s.status === "Booked" ? "booked-row" : ""}">
+              <td><strong>${s.slot_id}</strong></td>
+              <td>${s.doctor_name} (${s.department})</td>
+              <td>${s.date}</td>
+              <td><strong>${s.time}</strong></td>
+              <td><span class="${s.status === "Free" ? "free" : "booked"}">${s.status}</span></td>
+              <td>${s.appointment_id || "—"}</td>
+              <td>${
+                s.status === "Booked"
+                  ? `<strong>${s.patient_name}</strong> (${s.patient_age} yrs) • +${s.patient_phone}`
+                  : "—"
+              }</td>
+              <td>${
+                s.status === "Booked"
+                  ? `<button class="warn" onclick="cancelSlot('${s.slot_id}')">Cancel & Free</button>`
+                  : `<button class="del" onclick="delSlot('${s.slot_id}')">Delete</button>`
+              }</td>
+            </tr>`,
+              )
+              .join("")
+          : '<tr><td colspan="8">No slots match this filter.</td></tr>';
+      }
+
+      async function refreshAll() {
+        const res = await fetch("/api/overview");
+        const data = await res.json();
+
+        allSlots = data.slots;
+        const booked = allSlots.filter((s) => s.status === "Booked").length;
+        document.getElementById("bookedCount").textContent = booked;
+        document.getElementById("freeCount").textContent =
+          allSlots.length - booked;
+        document.getElementById("totalCount").textContent = allSlots.length;
+
+        document.getElementById("docSelect").innerHTML = data.doctors
+          .map(
+            (d) =>
+              `<option value="${d.doctor_id}">${d.name} — ${d.department} (₹${d.fee})</option>`,
+          )
+          .join("");
+
+        renderSlots();
+
+        document.getElementById("handoffBody").innerHTML = data.handoffs.length
+          ? data.handoffs
+              .map(
+                (h) => `
+            <tr>
+              <td>${new Date(h.timestamp).toLocaleString()}</td>
+              <td>+${h.phone}</td>
+              <td>${h.message}</td>
+              <td><strong>${h.status}</strong></td>
+            </tr>`,
+              )
+              .join("")
+          : '<tr><td colspan="4">No handoff requests.</td></tr>';
+      }
+
+      async function createBulkSlots() {
+        const body = {
+          doctor_id: document.getElementById("docSelect").value,
+          date: document.getElementById("slotDate").value,
+          start_time: document.getElementById("startTime").value,
+          count: document.getElementById("slotCount").value,
+        };
+        const res = await fetch("/api/slots/bulk", {
+          method: "POST",
+          headers: getHeaders(),
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) return alert("Failed to create slots (check Admin Key)");
+        refreshAll();
+      }
+
+      async function cancelSlot(slotId) {
+        if (
+          !confirm(`Cancel booking on slot ${slotId} and make it Free again?`)
+        )
+          return;
+        await fetch(`/api/slots/${slotId}/cancel`, {
+          method: "POST",
+          headers: getHeaders(),
+        });
+        refreshAll();
+      }
+
+      async function delSlot(slotId) {
+        await fetch(`/api/slots/${slotId}`, {
+          method: "DELETE",
+          headers: getHeaders(),
+        });
+        refreshAll();
+      }
+
+      refreshAll();
+      setInterval(refreshAll, 5000); // Auto-refreshes every 5 seconds during live demo
+    </script>
+  </body>
+</html>
