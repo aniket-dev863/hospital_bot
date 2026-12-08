@@ -379,7 +379,11 @@ async function sendTimeSlotMenu(to, ctx, date) {
   });
 }
 
-// --- WEBHOOK VERIFICATION ---
+// --- HEALTH & WEBHOOK VERIFICATION ---
+app.get("/health", (_req, res) => {
+  res.status(200).json({ ok: true, uptime: process.uptime() });
+});
+
 app.get("/webhook", (req, res) => {
   if (
     req.query["hub.mode"] === "subscribe" &&
@@ -524,7 +528,6 @@ app.post("/webhook", async (req, res) => {
         return;
       }
 
-      // Multiple bookings: send summary + interactive picker list to cancel/reschedule
       const summaryLines = myAppts
         .map(
           (a, idx) =>
@@ -561,7 +564,6 @@ app.post("/webhook", async (req, res) => {
       return;
     }
 
-    // Selected a specific appointment when user has >1 booking
     if (tapId?.startsWith("MANAGE_")) {
       const apptId = tapId.replace("MANAGE_", "");
       const { rows } = await pool.query(
@@ -614,7 +616,6 @@ app.post("/webhook", async (req, res) => {
       return;
     }
 
-    // 1-Tap Cancel: frees the PostgreSQL slot immediately
     if (tapId?.startsWith("CANCEL_")) {
       const apptId = tapId.replace("CANCEL_", "");
       const released = await releaseAppointment(apptId, from);
@@ -651,7 +652,6 @@ app.post("/webhook", async (req, res) => {
       return;
     }
 
-    // 1-Tap Reschedule: releases old slot & jumps straight to new date picker for the same doctor
     if (tapId?.startsWith("RESCHED_")) {
       const apptId = tapId.replace("RESCHED_", "");
       const released = await releaseAppointment(apptId, from);
@@ -823,8 +823,8 @@ app.post("/webhook", async (req, res) => {
 
         await client.query(
           `INSERT INTO appointments
-            (appointment_id, patient_name, age, phone, doctor_id, slot_id, date, time, reason, status)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'Confirmed')`,
+            (appointment_id, patient_name, age, phone, doctor_id, slot_id, date, time, reason, status, attendance_status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'Confirmed', 'Pending')`,
           [
             apptId,
             state.patientName,
@@ -876,7 +876,6 @@ app.post("/webhook", async (req, res) => {
       return;
     }
 
-    // --- LOCALIZED HOSPITAL FAQS ---
     if (tapId === "MENU_FAQ") {
       const { rows: faqs } = await pool.query(
         "SELECT id, question, answer FROM faq ORDER BY id ASC LIMIT 10",
@@ -999,6 +998,7 @@ app.get("/api/overview", async (_req, res) => {
         a.patient_name,
         a.age AS patient_age,
         a.phone AS patient_phone,
+        a.attendance_status,
         a.created_at AS booked_at
       FROM slots s
       JOIN doctors d ON s.doctor_id = d.doctor_id
@@ -1048,6 +1048,31 @@ app.post("/api/slots/bulk", authAdmin, async (req, res) => {
   }
 
   res.json({ created });
+});
+
+app.post("/api/slots/:slotId/checkin", authAdmin, async (req, res) => {
+  const { attendance_status = "Present" } = req.body;
+  if (!["Present", "Pending", "No-Show"].includes(attendance_status)) {
+    return res.status(400).json({ error: "Invalid attendance status" });
+  }
+
+  const { rows } = await pool.query(
+    `UPDATE appointments a
+     SET attendance_status = $1
+     FROM slots s
+     WHERE s.slot_id = $2
+       AND s.appointment_id = a.appointment_id
+       AND s.status = 'Booked'
+     RETURNING a.appointment_id, a.attendance_status`,
+    [attendance_status, req.params.slotId],
+  );
+
+  if (rows.length === 0) {
+    return res
+      .status(404)
+      .json({ error: "Booked appointment not found for slot" });
+  }
+  res.json({ ok: true, appointment: rows[0] });
 });
 
 app.post("/api/slots/:slotId/cancel", authAdmin, async (req, res) => {

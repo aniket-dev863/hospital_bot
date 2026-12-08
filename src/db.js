@@ -1,155 +1,117 @@
-require("dotenv").config();
 const { Pool } = require("pg");
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL?.includes("localhost")
-    ? false
-    : { rejectUnauthorized: false },
-  max: 10,
+  ssl:
+    process.env.DATABASE_URL && !process.env.DATABASE_URL.includes("localhost")
+      ? { rejectUnauthorized: false }
+      : false,
 });
 
 async function initDB() {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-
-    // 1. Doctors
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS doctors (
-        doctor_id VARCHAR(20) PRIMARY KEY,
-        name VARCHAR(100) NOT NULL,
-        department VARCHAR(80) NOT NULL,
-        languages VARCHAR(120) NOT NULL,
-        fee INT NOT NULL,
-        days_available VARCHAR(50) NOT NULL
-      );
-    `);
-
-    // 2. Slots
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS slots (
-        slot_id VARCHAR(20) PRIMARY KEY,
-        doctor_id VARCHAR(20) NOT NULL REFERENCES doctors(doctor_id) ON DELETE CASCADE,
-        date VARCHAR(20) NOT NULL,
-        time VARCHAR(20) NOT NULL,
-        status VARCHAR(20) NOT NULL DEFAULT 'Free' CHECK (status IN ('Free', 'Booked')),
-        appointment_id VARCHAR(25)
-      );
-    `);
-
-    // 3. Appointments
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS appointments (
-        appointment_id VARCHAR(25) PRIMARY KEY,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        patient_name VARCHAR(100) NOT NULL,
-        age INT NOT NULL,
-        phone VARCHAR(25) NOT NULL,
-        doctor_id VARCHAR(20) NOT NULL REFERENCES doctors(doctor_id),
-        slot_id VARCHAR(20) NOT NULL REFERENCES slots(slot_id),
-        date VARCHAR(20) NOT NULL,
-        time VARCHAR(20) NOT NULL,
-        reason VARCHAR(120) NOT NULL,
-        status VARCHAR(20) NOT NULL DEFAULT 'Confirmed' CHECK (status IN ('Confirmed', 'Cancelled'))
-      );
-    `);
-
-    // Prevent double-booking on the same slot_id
-    await client.query(`
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_confirmed_slot
-      ON appointments (slot_id)
-      WHERE status = 'Confirmed';
-    `);
-
-    // 4. FAQ
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS faq (
-        id SERIAL PRIMARY KEY,
-        question VARCHAR(120) NOT NULL,
-        answer TEXT NOT NULL,
-        keywords VARCHAR(200) NOT NULL
-      );
-    `);
-
-    // 5. Handoffs
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS handoffs (
-        id SERIAL PRIMARY KEY,
-        timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        phone VARCHAR(25) NOT NULL,
-        message TEXT NOT NULL,
-        status VARCHAR(20) NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'Resolved'))
-      );
-    `);
-
-    // Seed Doctors & 20-Minute Slots
-    const { rows: docCheck } = await client.query(
-      "SELECT COUNT(*)::int AS count FROM doctors",
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS doctors (
+      doctor_id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      department TEXT NOT NULL,
+      fee INTEGER NOT NULL,
+      languages TEXT NOT NULL,
+      days_available TEXT NOT NULL
     );
-    if (docCheck[0].count === 0) {
-      await client.query(`
-        INSERT INTO doctors (doctor_id, name, department, languages, fee, days_available) VALUES
-          ('D1', 'Dr. Sharma', 'General Physician', 'Hindi, English', 300, 'Mon-Sat'),
-          ('D2', 'Dr. Iyer',   'Dentist',           'English, Tamil', 500, 'Mon-Sat'),
-          ('D3', 'Dr. Khan',   'Pediatrician',      'Hindi, English', 400, 'Mon-Fri');
-      `);
 
-      const dates = [
-        "2026-12-05",
-        "2026-12-07",
-        "2026-12-08",
-        "2026-12-09",
-        "2026-12-10",
-      ];
-      const times = ["10:00", "10:20", "10:40", "11:00", "11:20"];
-      const doctorIds = ["D1", "D2", "D3"];
-      let counter = 101;
-
-      for (const docId of doctorIds) {
-        for (const dt of dates) {
-          for (const tm of times) {
-            const slotId = `S${counter++}`;
-            await client.query(
-              `INSERT INTO slots (slot_id, doctor_id, date, time, status, appointment_id)
-               VALUES ($1, $2, $3, $4, 'Free', NULL)`,
-              [slotId, docId, dt, tm],
-            );
-          }
-        }
-      }
-      console.log("Seeded 3 doctors and 75 twenty-minute slots (S101 - S175).");
-    }
-
-    // Seed FAQ
-    const { rows: faqCheck } = await client.query(
-      "SELECT COUNT(*)::int AS count FROM faq",
+    CREATE TABLE IF NOT EXISTS slots (
+      slot_id TEXT PRIMARY KEY,
+      doctor_id TEXT NOT NULL REFERENCES doctors(doctor_id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      time TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Free',
+      appointment_id TEXT
     );
-    if (faqCheck[0].count === 0) {
-      await client.query(`
-        INSERT INTO faq (question, answer, keywords) VALUES
-          ('OPD timings', 'OPD is open 9 AM to 6 PM, Monday to Saturday.', 'timing hours open'),
-          ('Address', 'CityCare Multi-Specialty Hospital, 42 MG Road, Vellore. Landmark: Near Main Bus Terminus.', 'address location'),
-          ('Emergency', 'Emergency ward is open 24x7. Call +91-416-2220108.', 'emergency'),
-          ('Documents', 'Please bring a photo ID and any previous medical reports.', 'documents'),
-          ('Insurance', 'We accept Star Health, HDFC Ergo, ICICI Lombard, and CGHS. Please carry your insurance card.', 'insurance cashless');
-      `);
-      console.log("Seeded 5 hospital FAQs.");
-    }
 
-    await client.query("COMMIT");
-    console.log("PostgreSQL tables ready.");
-  } catch (err) {
-    await client.query("ROLLBACK");
-    console.error("DB Initialization Error:", err);
-    process.exit(1);
-  } finally {
-    client.release();
+    CREATE TABLE IF NOT EXISTS appointments (
+      appointment_id TEXT PRIMARY KEY,
+      patient_name TEXT NOT NULL,
+      age INTEGER NOT NULL,
+      phone TEXT NOT NULL,
+      doctor_id TEXT NOT NULL REFERENCES doctors(doctor_id),
+      slot_id TEXT NOT NULL REFERENCES slots(slot_id),
+      date TEXT NOT NULL,
+      time TEXT NOT NULL,
+      reason TEXT,
+      status TEXT NOT NULL DEFAULT 'Confirmed',
+      attendance_status TEXT NOT NULL DEFAULT 'Pending',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS faq (
+      id SERIAL PRIMARY KEY,
+      question TEXT NOT NULL,
+      answer TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS handoffs (
+      id SERIAL PRIMARY KEY,
+      phone TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Open',
+      timestamp TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+
+  // Safe migration for existing databases created prior to attendance tracking
+  await pool.query(`
+    ALTER TABLE appointments
+    ADD COLUMN IF NOT EXISTS attendance_status TEXT NOT NULL DEFAULT 'Pending'
+  `);
+
+  // Seed default doctors if empty
+  const { rows: docCount } = await pool.query(
+    "SELECT COUNT(*)::int AS cnt FROM doctors",
+  );
+  if (docCount[0].cnt === 0) {
+    await pool.query(`
+      INSERT INTO doctors (doctor_id, name, department, fee, languages, days_available) VALUES
+        ('D1', 'Dr. Rajesh Sharma', 'General Physician', 500, 'EN, HI, MR', 'Mon-Sat'),
+        ('D2', 'Dr. Priya Patel', 'Cardiologist', 900, 'EN, HI, GU', 'Mon-Fri'),
+        ('D3', 'Dr. Amit Verma', 'Dentist', 600, 'EN, HI', 'Tue-Sun')
+    `);
+
+    const tomorrow = new Date(Date.now() + 86400000)
+      .toISOString()
+      .split("T")[0];
+    const dayAfter = new Date(Date.now() + 2 * 86400000)
+      .toISOString()
+      .split("T")[0];
+
+    await pool.query(
+      `INSERT INTO slots (slot_id, doctor_id, date, time, status) VALUES
+        ('S101', 'D1', $1, '10:00', 'Free'),
+        ('S102', 'D1', $1, '10:20', 'Free'),
+        ('S103', 'D1', $1, '10:40', 'Free'),
+        ('S104', 'D1', $2, '11:00', 'Free'),
+        ('S105', 'D2', $1, '11:00', 'Free'),
+        ('S106', 'D2', $1, '11:20', 'Free'),
+        ('S107', 'D2', $2, '10:00', 'Free'),
+        ('S108', 'D3', $1, '16:00', 'Free'),
+        ('S109', 'D3', $1, '16:20', 'Free'),
+        ('S110', 'D3', $2, '16:00', 'Free')`,
+      [tomorrow, dayAfter],
+    );
   }
-}
 
-if (require.main === module) {
-  initDB().then(() => pool.end());
+  // Seed default FAQs if empty
+  const { rows: faqCount } = await pool.query(
+    "SELECT COUNT(*)::int AS cnt FROM faq",
+  );
+  if (faqCount[0].cnt === 0) {
+    await pool.query(`
+      INSERT INTO faq (id, question, answer) VALUES
+        (1, 'OPD Timings', 'OPD operates Monday to Saturday from 9:00 AM to 8:00 PM. Sunday emergency care is open 24/7.'),
+        (2, 'Hospital Address', 'CityCare Hospital, 2nd Floor, Lotus Medical Plaza, MG Road. Free valet parking available at Gate 1.'),
+        (3, 'Insurance & Cashless', 'We accept Star Health, HDFC ERGO, ICICI Lombard, Bajaj Allianz, and CGHS/ECHS panels. Bring your policy card 15 mins early.'),
+        (4, 'Emergency & Ambulance', 'For 24/7 emergency or ambulance dispatch, call +91-98765-00108 immediately.')
+    `);
+  }
 }
 
 module.exports = { pool, initDB };

@@ -499,6 +499,7 @@
         border-radius: 99px;
         font-size: 12px;
         font-weight: 500;
+        white-space: nowrap;
       }
       .pill-dot {
         width: 6px;
@@ -593,11 +594,11 @@
       <section class="kpi-grid">
         <div class="kpi-tile">
           <div class="kpi-head">
-            <span>Booked Visits</span><span>Confirmed</span>
+            <span>Booked Visits</span><span>Checked-In</span>
           </div>
           <div class="kpi-main">
             <span class="kpi-value num" id="kpiBooked">0</span>
-            <span class="kpi-delta num" id="kpiBookedShare">0% share</span>
+            <span class="kpi-delta ok num" id="kpiPresentCount">0 present</span>
           </div>
           <div class="micro-bar">
             <div class="micro-fill" id="barBooked" style="width: 0%"></div>
@@ -704,6 +705,13 @@
                   onclick="setFilter('Booked')"
                 >
                   Booked
+                </button>
+                <button
+                  class="seg-tab"
+                  id="tab-Present"
+                  onclick="setFilter('Present')"
+                >
+                  Present
                 </button>
                 <button
                   class="seg-tab"
@@ -819,7 +827,6 @@
 
       syncThemeIcon();
 
-      // Default date picker to tomorrow
       const tomorrow = new Date(Date.now() + 86400000)
         .toISOString()
         .split("T")[0];
@@ -841,7 +848,7 @@
 
       function setFilter(next) {
         statusFilter = next;
-        ["ALL", "Booked", "Free"].forEach((f) => {
+        ["ALL", "Booked", "Present", "Free"].forEach((f) => {
           document
             .getElementById(`tab-${f}`)
             .classList.toggle("active", f === next);
@@ -899,7 +906,13 @@
           .toLowerCase();
 
         const filtered = allSlots.filter((s) => {
-          if (statusFilter !== "ALL" && s.status !== statusFilter) return false;
+          if (statusFilter === "Booked" && s.status !== "Booked") return false;
+          if (statusFilter === "Free" && s.status !== "Free") return false;
+          if (
+            statusFilter === "Present" &&
+            !(s.status === "Booked" && s.attendance_status === "Present")
+          )
+            return false;
           if (docVal !== "ALL" && s.doctor_id !== docVal) return false;
           if (dateVal !== "ALL" && s.date !== dateVal) return false;
           if (query) {
@@ -920,14 +933,15 @@
         tbody.innerHTML = filtered
           .map((s) => {
             const isBooked = s.status === "Booked";
+            const isPresent = isBooked && s.attendance_status === "Present";
             return `
           <tr>
             <td class="num"><strong>${s.time}</strong> <span style="color:var(--ink-faint); font-size:12px;">${s.slot_id}</span></td>
             <td class="num">${s.date}</td>
             <td><strong>${s.doctor_name}</strong><br><span style="font-size:12px; color:var(--ink-muted);">${s.department}</span></td>
             <td>
-              <span class="pill ${isBooked ? "booked" : "free"}">
-                <span class="pill-dot"></span>${s.status}
+              <span class="pill ${isPresent ? "free" : isBooked ? "booked" : "free"}">
+                <span class="pill-dot"></span>${isPresent ? "Present ✓" : s.status}
               </span>
             </td>
             <td>
@@ -941,7 +955,12 @@
             <td style="text-align: right;">
               ${
                 isBooked
-                  ? `<button class="warn-action" onclick="cancelSlot('${s.slot_id}')">Release</button>`
+                  ? `<div style="display:inline-flex; gap:6px;">
+                     <button class="${isPresent ? "ghost-sm" : "primary"}" style="height:26px; padding:0 8px; font-size:12px;" onclick="toggleCheckIn('${s.slot_id}', '${isPresent ? "Pending" : "Present"}')">
+                       ${isPresent ? "Undo" : "Mark Present"}
+                     </button>
+                     <button class="warn-action" onclick="cancelSlot('${s.slot_id}')">Release</button>
+                   </div>`
                   : `<button class="ghost-sm" onclick="delSlot('${s.slot_id}')">Remove</button>`
               }
             </td>
@@ -962,15 +981,20 @@
           const handoffs = data.handoffs || [];
 
           const total = allSlots.length;
-          const booked = allSlots.filter((s) => s.status === "Booked").length;
+          const bookedSlots = allSlots.filter((s) => s.status === "Booked");
+          const booked = bookedSlots.length;
+          const present = bookedSlots.filter(
+            (s) => s.attendance_status === "Present",
+          ).length;
           const free = total - booked;
           const utilPct = total ? Math.round((booked / total) * 100) : 0;
           const openHandoffs = handoffs.filter((h) => h.status === "Open");
 
           document.getElementById("kpiBooked").textContent = booked;
-          document.getElementById("kpiBookedShare").textContent =
-            `${utilPct}% share`;
-          document.getElementById("barBooked").style.width = `${utilPct}%`;
+          document.getElementById("kpiPresentCount").textContent =
+            `${present} present`;
+          document.getElementById("barBooked").style.width =
+            `${booked ? Math.round((present / booked) * 100) : 0}%`;
 
           document.getElementById("kpiFree").textContent = free;
           document.getElementById("kpiFreeBaseline").textContent =
@@ -1078,6 +1102,16 @@
         if (!res.ok)
           return alert("Unauthorized: check your Admin Key in the top bar.");
         toggleDrawer();
+        refreshAll();
+      }
+
+      async function toggleCheckIn(slotId, nextStatus) {
+        const res = await fetch(`/api/slots/${slotId}/checkin`, {
+          method: "POST",
+          headers: getHeaders(),
+          body: JSON.stringify({ attendance_status: nextStatus }),
+        });
+        if (!res.ok) return alert("Unauthorized: check your Admin Key.");
         refreshAll();
       }
 
