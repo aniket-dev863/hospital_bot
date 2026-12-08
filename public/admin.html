@@ -3,304 +3,1064 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hospital POC Admin Dashboard</title>
+    <title>CityCare Hospital — OPD Operations</title>
+    <script>
+      (function () {
+        const saved = localStorage.getItem("citycare_theme");
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)",
+        ).matches;
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved || (prefersDark ? "dark" : "light"),
+        );
+      })();
+    </script>
     <style>
+      :root {
+        --bg: #f6f7f9;
+        --surface: #ffffff;
+        --surface-subtle: #f9fafb;
+        --border: #e5e7eb;
+        --border-strong: #d1d5db;
+        --ink: #111827;
+        --ink-muted: #6b7280;
+        --ink-faint: #9ca3af;
+        --accent: #111827;
+        --accent-ink: #ffffff;
+        --accent-hover: #1f2937;
+        --warn-bg: #fef3c7;
+        --warn-ink: #b45309;
+        --warn-border: #fde68a;
+        --warn-tile-border: #fcd34d;
+        --warn-tile-grad: #fffbeb;
+        --warn-bar: #d97706;
+        --ok-bg: #ecfdf5;
+        --ok-ink: #047857;
+        --booked-pill-bg: #f1f5f9;
+        --booked-pill-ink: #0f172a;
+        --bar-booked: #1e293b;
+        --bar-free: #e2e8f0;
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+        --radius: 10px;
+      }
+
+      [data-theme="dark"] {
+        --bg: #0b0f17;
+        --surface: #111827;
+        --surface-subtle: #161f32;
+        --border: #1f2937;
+        --border-strong: #374151;
+        --ink: #f3f4f6;
+        --ink-muted: #9ca3af;
+        --ink-faint: #6b7280;
+        --accent: #f3f4f6;
+        --accent-ink: #0b0f17;
+        --accent-hover: #e5e7eb;
+        --warn-bg: rgba(217, 119, 6, 0.16);
+        --warn-ink: #fbbf24;
+        --warn-border: rgba(245, 158, 11, 0.35);
+        --warn-tile-border: rgba(245, 158, 11, 0.45);
+        --warn-tile-grad: rgba(217, 119, 6, 0.12);
+        --warn-bar: #f59e0b;
+        --ok-bg: rgba(16, 185, 129, 0.14);
+        --ok-ink: #34d399;
+        --booked-pill-bg: #1e293b;
+        --booked-pill-ink: #f8fafc;
+        --bar-booked: #e2e8f0;
+        --bar-free: #1f2937;
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
       body {
         font-family:
-          system-ui,
-          -apple-system,
+          -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
           sans-serif;
-        max-width: 1150px;
-        margin: 2rem auto;
-        padding: 0 1rem;
-        background: #f1f5f9;
-        color: #0f172a;
+        background: var(--bg);
+        color: var(--ink);
+        font-size: 14px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+        transition:
+          background-color 0.15s ease,
+          color 0.15s ease;
       }
-      .card {
-        background: #fff;
-        padding: 1.25rem;
-        border-radius: 10px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-        margin-bottom: 1.5rem;
+
+      .num {
+        font-variant-numeric: tabular-nums;
       }
-      .row {
+
+      /* Top Command Bar */
+      .topbar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+      .topbar-inner {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 12px 24px;
         display: flex;
-        gap: 0.75rem;
-        flex-wrap: wrap;
         align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
       }
-      .stats {
+      .brand {
         display: flex;
-        gap: 1rem;
-        margin-bottom: 1.25rem;
+        align-items: center;
+        gap: 10px;
       }
-      .stat-box {
-        background: #fff;
-        padding: 0.9rem 1.25rem;
-        border-radius: 10px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-        flex: 1;
+      .brand-mark {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #10b981;
       }
-      .stat-num {
-        font-size: 1.6rem;
-        font-weight: 700;
+      .brand-mark.stale {
+        background: var(--warn-bar);
+      }
+      .brand h1 {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .brand-meta {
+        font-size: 12px;
+        color: var(--ink-muted);
+        padding-left: 10px;
+        border-left: 1px solid var(--border);
+      }
+
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
       }
       input,
-      select,
-      button {
-        padding: 0.55rem 0.75rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        font-size: 0.92rem;
+      select {
+        height: 34px;
+        padding: 0 10px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 13px;
+        outline: none;
+        transition: border-color 0.15s;
       }
+      input:focus,
+      select:focus {
+        border-color: var(--ink);
+      }
+
       button {
-        background: #0284c7;
-        color: #fff;
-        border: none;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 500;
         cursor: pointer;
-        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition:
+          background 0.15s,
+          border-color 0.15s;
       }
       button:hover {
-        background: #0369a1;
+        background: var(--surface-subtle);
+        border-color: var(--border-strong);
       }
-      button.tab {
-        background: #e2e8f0;
-        color: #0f172a;
+      button.primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
       }
-      button.tab.active {
-        background: #0f172a;
-        color: #fff;
+      button.primary:hover {
+        background: var(--accent-hover);
       }
-      button.warn {
-        background: #d97706;
-        padding: 0.3rem 0.6rem;
-        font-size: 0.8rem;
+      button.icon-btn {
+        width: 34px;
+        padding: 0;
+        justify-content: center;
+        color: var(--ink-muted);
       }
-      button.del {
-        background: #dc2626;
-        padding: 0.3rem 0.6rem;
-        font-size: 0.8rem;
+      button.icon-btn:hover {
+        color: var(--ink);
+      }
+      button.ghost-sm {
+        height: 26px;
+        padding: 0 8px;
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+      button.ghost-sm:hover {
+        color: var(--ink);
+      }
+      button.warn-action {
+        height: 26px;
+        padding: 0 8px;
+        font-size: 12px;
+        background: var(--warn-bg);
+        color: var(--warn-ink);
+        border-color: var(--warn-border);
+      }
+      button.warn-action:hover {
+        filter: brightness(0.96);
+      }
+
+      /* Main Container */
+      .container {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 20px 24px 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      /* 4-Tile KPI Strip (Wordless + Baseline + Inline Bar) */
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+      .kpi-tile {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .kpi-tile.attention {
+        border-color: var(--warn-tile-border);
+        background: linear-gradient(
+          to bottom,
+          var(--warn-tile-grad) 0%,
+          var(--surface) 45%
+        );
+      }
+      .kpi-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ink-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .kpi-main {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .kpi-value {
+        font-size: 28px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+      }
+      .kpi-delta {
+        font-size: 12px;
+        color: var(--ink-muted);
+        font-weight: 500;
+      }
+      .kpi-delta.warn {
+        color: var(--warn-ink);
+      }
+      .kpi-delta.ok {
+        color: var(--ok-ink);
+      }
+
+      /* Segmented & Bullet Micro-Bars */
+      .micro-bar {
+        height: 6px;
+        background: var(--bar-free);
+        border-radius: 99px;
+        overflow: hidden;
+        position: relative;
+      }
+      .micro-fill {
+        height: 100%;
+        background: var(--bar-booked);
+        border-radius: 99px;
+        transition: width 0.3s ease;
+      }
+      .micro-fill.warn {
+        background: var(--warn-bar);
+      }
+
+      /* Wide Monitor Grid: Attention/Capacity + Main Ledger */
+      .monitor-grid {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 16px;
+        align-items: start;
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+      .panel-header {
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .panel-title {
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .panel-body {
+        padding: 16px 18px;
+      }
+
+      /* Doctor Capacity Bullet List */
+      .doc-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .doc-item {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .doc-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .doc-name {
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .doc-dept {
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+      .doc-stat {
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .doc-flag {
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--warn-bg);
+        color: var(--warn-ink);
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        margin-top: 2px;
+      }
+
+      /* Handoff Queue inside Sidebar */
+      .handoff-list {
+        display: flex;
+        flex-direction: column;
+      }
+      .handoff-item {
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .handoff-item:last-child {
+        border-bottom: none;
+      }
+      .handoff-top {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+      .handoff-msg {
+        font-size: 13px;
+        color: var(--ink);
+      }
+
+      /* Popover Slot Generator Drawer */
+      .drawer {
+        background: var(--surface-subtle);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 18px;
+        display: none;
+        align-items: flex-end;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .drawer.open {
+        display: flex;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .field label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--ink-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+
+      /* Segmented Filter Tabs */
+      .seg-tabs {
+        display: inline-flex;
+        background: var(--bg);
+        padding: 3px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+      }
+      .seg-tab {
+        height: 26px;
+        padding: 0 10px;
+        border: none;
+        background: transparent;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ink-muted);
+      }
+      .seg-tab.active {
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: var(--shadow-sm);
+      }
+
+      /* Data Table */
+      .table-wrap {
+        overflow-x: auto;
       }
       table {
         width: 100%;
         border-collapse: collapse;
-        margin-top: 0.75rem;
-        font-size: 0.9rem;
-      }
-      th,
-      td {
-        text-align: left;
-        padding: 0.6rem;
-        border-bottom: 1px solid #e2e8f0;
+        font-size: 13px;
       }
       th {
-        background: #f8fafc;
+        text-align: left;
+        padding: 10px 16px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--ink-muted);
+        background: var(--surface-subtle);
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
       }
-      tr.booked-row {
-        background: #fef2f2;
+      td {
+        padding: 11px 16px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: middle;
       }
-      .free {
-        background: #dcfce7;
-        color: #166534;
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+      tbody tr:hover {
+        background: var(--surface-subtle);
+      }
+
+      /* Quiet Status Pills */
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
         padding: 2px 8px;
         border-radius: 99px;
-        font-size: 0.78rem;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .pill-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+      }
+      .pill.booked {
+        background: var(--booked-pill-bg);
+        color: var(--booked-pill-ink);
         font-weight: 600;
       }
-      .booked {
-        background: #fee2e2;
-        color: #991b1b;
-        padding: 2px 8px;
-        border-radius: 99px;
-        font-size: 0.78rem;
-        font-weight: 600;
+      .pill.booked .pill-dot {
+        background: var(--booked-pill-ink);
+      }
+      .pill.free {
+        background: var(--ok-bg);
+        color: var(--ok-ink);
+      }
+      .pill.free .pill-dot {
+        background: #10b981;
+      }
+      .pill.open {
+        background: var(--warn-bg);
+        color: var(--warn-ink);
+      }
+
+      .empty-state {
+        padding: 32px 16px;
+        text-align: center;
+        color: var(--ink-muted);
+        font-size: 13px;
+      }
+
+      @media (max-width: 1024px) {
+        .kpi-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .monitor-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 600px) {
+        .kpi-grid {
+          grid-template-columns: 1fr;
+        }
+        .topbar-inner,
+        .container {
+          padding-left: 14px;
+          padding-right: 14px;
+        }
       }
     </style>
   </head>
   <body>
-    <div
-      class="row"
-      style="justify-content: space-between; margin-bottom: 1rem"
-    >
-      <h2>🏥 CityCare Hospital — Slot & Booking Operations</h2>
-      <div class="row">
-        <input
-          id="adminKey"
-          type="password"
-          value="admin123"
-          placeholder="Admin Key"
-          style="width: 130px"
-        />
-        <button onclick="refreshAll()">↻ Refresh Live DB</button>
-      </div>
-    </div>
-
-    <div class="stats">
-      <div class="stat-box">
-        <div>Booked Slots</div>
-        <div class="stat-num" style="color: #dc2626" id="bookedCount">0</div>
-      </div>
-      <div class="stat-box">
-        <div>Free Slots</div>
-        <div class="stat-num" style="color: #16a34a" id="freeCount">0</div>
-      </div>
-      <div class="stat-box">
-        <div>Total Published</div>
-        <div class="stat-num" id="totalCount">0</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>➕ Generate 20-Minute Appointment Slots</h3>
-      <div class="row">
-        <select id="docSelect"></select>
-        <input id="slotDate" type="date" value="2026-12-06" />
-        <input id="startTime" type="time" value="14:00" />
-        <input
-          id="slotCount"
-          type="number"
-          value="5"
-          min="1"
-          max="15"
-          style="width: 80px"
-          title="Number of 20-min slots"
-        />
-        <button onclick="createBulkSlots()">Generate 20-Min Slots</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="row" style="justify-content: space-between">
-        <h3>🗓️ Doctor Slots & Live Patient Bookings</h3>
-        <div class="row">
-          <button class="tab active" id="tab-ALL" onclick="setFilter('ALL')">
-            All Slots
-          </button>
-          <button class="tab" id="tab-Booked" onclick="setFilter('Booked')">
-            Booked Only
-          </button>
-          <button class="tab" id="tab-Free" onclick="setFilter('Free')">
-            Free Only
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span
+            class="brand-mark"
+            id="syncDot"
+            title="Live polling active"
+          ></span>
+          <h1>CityCare Hospital</h1>
+          <span class="brand-meta num" id="lastSync">Synced just now</span>
+        </div>
+        <div class="controls">
+          <input
+            id="adminKey"
+            type="password"
+            value="admin123"
+            placeholder="Admin key"
+            aria-label="Admin key"
+            style="width: 124px"
+          />
+          <button
+            class="icon-btn"
+            id="themeToggle"
+            onclick="toggleTheme()"
+            title="Toggle light/dark mode"
+            aria-label="Toggle theme"
+          ></button>
+          <button onclick="refreshAll()">Refresh</button>
+          <button class="primary" onclick="toggleDrawer()">
+            + Publish Slots
           </button>
         </div>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Slot ID</th>
-            <th>Doctor (Specialty)</th>
-            <th>Date</th>
-            <th>Time</th>
-            <th>Status</th>
-            <th>Booking ID</th>
-            <th>Patient Details (Name / Age / Phone)</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="slotsBody"></tbody>
-      </table>
-    </div>
+    </header>
 
-    <div class="card">
-      <h3>👩‍⚕️ Reception Handoff Alerts</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Time</th>
-            <th>Patient Phone</th>
-            <th>Message</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="handoffBody"></tbody>
-      </table>
-    </div>
+    <main class="container">
+      <!-- 1. Wordless 4-Tile KPI Strip -->
+      <section class="kpi-grid">
+        <div class="kpi-tile">
+          <div class="kpi-head">
+            <span>Booked Visits</span><span>Confirmed</span>
+          </div>
+          <div class="kpi-main">
+            <span class="kpi-value num" id="kpiBooked">0</span>
+            <span class="kpi-delta num" id="kpiBookedShare">0% share</span>
+          </div>
+          <div class="micro-bar">
+            <div class="micro-fill" id="barBooked" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <div class="kpi-head">
+            <span>Open Slots</span><span>Bookable</span>
+          </div>
+          <div class="kpi-main">
+            <span class="kpi-value num" id="kpiFree">0</span>
+            <span class="kpi-delta ok num" id="kpiFreeBaseline"
+              >of 0 total</span
+            >
+          </div>
+          <div class="micro-bar">
+            <div
+              class="micro-fill"
+              id="barFree"
+              style="width: 0%; background: #10b981"
+            ></div>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <div class="kpi-head">
+            <span>OPD Utilization</span><span>Target 75%</span>
+          </div>
+          <div class="kpi-main">
+            <span class="kpi-value num" id="kpiUtil">0%</span>
+            <span class="kpi-delta num" id="kpiUtilDelta">capacity</span>
+          </div>
+          <div class="micro-bar">
+            <div class="micro-fill" id="barUtil" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="kpi-tile" id="handoffTile">
+          <div class="kpi-head">
+            <span>Reception Queue</span><span>Live Desk</span>
+          </div>
+          <div class="kpi-main">
+            <span class="kpi-value num" id="kpiHandoffs">0</span>
+            <span class="kpi-delta num" id="kpiHandoffState">clear</span>
+          </div>
+          <div class="micro-bar">
+            <div
+              class="micro-fill warn"
+              id="barHandoff"
+              style="width: 0%"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Monitor Grid: Left (Attention & Capacity) | Right (Actionable Schedule) -->
+      <section class="monitor-grid">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <!-- Doctor Capacity & Low-Slot Flags -->
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Consultant Capacity</span>
+              <span class="doc-dept">20-min blocks</span>
+            </div>
+            <div class="panel-body">
+              <div class="doc-list" id="docCapacityList"></div>
+            </div>
+          </div>
+
+          <!-- Reception Handoff Attention Queue -->
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Reception Handoffs</span>
+              <span class="doc-dept num" id="handoffCountBadge">0 open</span>
+            </div>
+            <div class="handoff-list" id="handoffList"></div>
+          </div>
+        </div>
+
+        <!-- Main Slot & Booking Ledger -->
+        <div class="panel">
+          <div class="panel-header">
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+              "
+            >
+              <span class="panel-title">Appointment Schedule</span>
+              <div class="seg-tabs">
+                <button
+                  class="seg-tab active"
+                  id="tab-ALL"
+                  onclick="setFilter('ALL')"
+                >
+                  All
+                </button>
+                <button
+                  class="seg-tab"
+                  id="tab-Booked"
+                  onclick="setFilter('Booked')"
+                >
+                  Booked
+                </button>
+                <button
+                  class="seg-tab"
+                  id="tab-Free"
+                  onclick="setFilter('Free')"
+                >
+                  Free
+                </button>
+              </div>
+            </div>
+
+            <div class="controls">
+              <select
+                id="filterDoctor"
+                onchange="renderSlots()"
+                aria-label="Filter by doctor"
+              >
+                <option value="ALL">All Doctors</option>
+              </select>
+              <select
+                id="filterDate"
+                onchange="renderSlots()"
+                aria-label="Filter by date"
+              >
+                <option value="ALL">All Dates</option>
+              </select>
+              <input
+                id="searchInput"
+                type="search"
+                placeholder="Patient, phone, ID..."
+                oninput="renderSlots()"
+                style="width: 175px"
+              />
+            </div>
+          </div>
+
+          <!-- Collapsible Slot Publisher Drawer -->
+          <div class="drawer" id="slotDrawer">
+            <div class="field">
+              <label for="docSelect">Consultant</label>
+              <select id="docSelect"></select>
+            </div>
+            <div class="field">
+              <label for="slotDate">Date</label>
+              <input id="slotDate" type="date" />
+            </div>
+            <div class="field">
+              <label for="startTime">Start Time</label>
+              <input id="startTime" type="time" value="10:00" />
+            </div>
+            <div class="field">
+              <label for="slotCount">Blocks (20m)</label>
+              <input
+                id="slotCount"
+                type="number"
+                value="5"
+                min="1"
+                max="15"
+                style="width: 84px"
+              />
+            </div>
+            <button class="primary" onclick="createBulkSlots()">
+              Generate
+            </button>
+            <button onclick="toggleDrawer()">Cancel</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Date</th>
+                  <th>Consultant</th>
+                  <th>Status</th>
+                  <th>Patient</th>
+                  <th>Booking ID</th>
+                  <th style="text-align: right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="slotsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
 
     <script>
       let allSlots = [];
-      let currentFilter = "ALL";
+      let allDoctors = [];
+      let statusFilter = "ALL";
+
+      const SUN_ICON =
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+      const MOON_ICON =
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+      function syncThemeIcon() {
+        const isDark =
+          document.documentElement.getAttribute("data-theme") === "dark";
+        document.getElementById("themeToggle").innerHTML = isDark
+          ? SUN_ICON
+          : MOON_ICON;
+      }
+
+      function toggleTheme() {
+        const current = document.documentElement.getAttribute("data-theme");
+        const next = current === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("citycare_theme", next);
+        syncThemeIcon();
+      }
+
+      syncThemeIcon();
+
+      // Default date picker to tomorrow
+      const tomorrow = new Date(Date.now() + 86400000)
+        .toISOString()
+        .split("T")[0];
+      document.getElementById("slotDate").value = tomorrow;
 
       const getHeaders = () => ({
         "Content-Type": "application/json",
-        "x-admin-key": document.getElementById("adminKey").value,
+        "x-admin-key": document.getElementById("adminKey").value.trim(),
       });
 
-      function setFilter(filter) {
-        currentFilter = filter;
+      function toggleDrawer(preselectDoctorId) {
+        const drawer = document.getElementById("slotDrawer");
+        drawer.classList.toggle("open");
+        if (preselectDoctorId) {
+          drawer.classList.add("open");
+          document.getElementById("docSelect").value = preselectDoctorId;
+        }
+      }
+
+      function setFilter(next) {
+        statusFilter = next;
         ["ALL", "Booked", "Free"].forEach((f) => {
           document
             .getElementById(`tab-${f}`)
-            .classList.toggle("active", f === filter);
+            .classList.toggle("active", f === next);
         });
         renderSlots();
       }
 
-      function renderSlots() {
-        const filtered =
-          currentFilter === "ALL"
-            ? allSlots
-            : allSlots.filter((s) => s.status === currentFilter);
+      function renderCapacity() {
+        const container = document.getElementById("docCapacityList");
+        container.innerHTML = allDoctors
+          .map((doc) => {
+            const docSlots = allSlots.filter(
+              (s) => s.doctor_id === doc.doctor_id,
+            );
+            const total = docSlots.length;
+            const booked = docSlots.filter((s) => s.status === "Booked").length;
+            const free = total - booked;
+            const pct = total ? Math.round((booked / total) * 100) : 0;
+            const lowCapacity = total === 0 || free <= 2;
 
-        document.getElementById("slotsBody").innerHTML = filtered.length
-          ? filtered
-              .map(
-                (s) => `
-            <tr class="${s.status === "Booked" ? "booked-row" : ""}">
-              <td><strong>${s.slot_id}</strong></td>
-              <td>${s.doctor_name} (${s.department})</td>
-              <td>${s.date}</td>
-              <td><strong>${s.time}</strong></td>
-              <td><span class="${s.status === "Free" ? "free" : "booked"}">${s.status}</span></td>
-              <td>${s.appointment_id || "—"}</td>
-              <td>${
-                s.status === "Booked"
-                  ? `<strong>${s.patient_name}</strong> (${s.patient_age} yrs) • +${s.patient_phone}`
-                  : "—"
-              }</td>
-              <td>${
-                s.status === "Booked"
-                  ? `<button class="warn" onclick="cancelSlot('${s.slot_id}')">Cancel & Free</button>`
-                  : `<button class="del" onclick="delSlot('${s.slot_id}')">Delete</button>`
-              }</td>
-            </tr>`,
-              )
-              .join("")
-          : '<tr><td colspan="8">No slots match this filter.</td></tr>';
+            return `
+          <div class="doc-item">
+            <div class="doc-top">
+              <div>
+                <div class="doc-name">${doc.name}</div>
+                <div class="doc-dept">${doc.department} · ₹${doc.fee}</div>
+              </div>
+              <div class="doc-stat num">${booked}/${total} booked</div>
+            </div>
+            <div class="micro-bar">
+              <div class="micro-fill ${lowCapacity ? "warn" : ""}" style="width: ${pct}%;"></div>
+            </div>
+            ${
+              lowCapacity
+                ? `
+              <div class="doc-flag">
+                <span>${free === 0 ? "No free slots" : `Only ${free} slot${free === 1 ? "" : "s"} left`}</span>
+                <button class="ghost-sm" style="background:var(--surface); color:var(--warn-ink); border-color:var(--warn-border);" onclick="toggleDrawer('${doc.doctor_id}')">+ Add</button>
+              </div>
+            `
+                : ""
+            }
+          </div>
+        `;
+          })
+          .join("");
+      }
+
+      function renderSlots() {
+        const docVal = document.getElementById("filterDoctor").value;
+        const dateVal = document.getElementById("filterDate").value;
+        const query = document
+          .getElementById("searchInput")
+          .value.trim()
+          .toLowerCase();
+
+        const filtered = allSlots.filter((s) => {
+          if (statusFilter !== "ALL" && s.status !== statusFilter) return false;
+          if (docVal !== "ALL" && s.doctor_id !== docVal) return false;
+          if (dateVal !== "ALL" && s.date !== dateVal) return false;
+          if (query) {
+            const hay =
+              `${s.slot_id} ${s.appointment_id || ""} ${s.patient_name || ""} ${s.patient_phone || ""} ${s.doctor_name}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+
+        const tbody = document.getElementById("slotsBody");
+        if (!filtered.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="7" class="empty-state">No slots match the active filters.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map((s) => {
+            const isBooked = s.status === "Booked";
+            return `
+          <tr>
+            <td class="num"><strong>${s.time}</strong> <span style="color:var(--ink-faint); font-size:12px;">${s.slot_id}</span></td>
+            <td class="num">${s.date}</td>
+            <td><strong>${s.doctor_name}</strong><br><span style="font-size:12px; color:var(--ink-muted);">${s.department}</span></td>
+            <td>
+              <span class="pill ${isBooked ? "booked" : "free"}">
+                <span class="pill-dot"></span>${s.status}
+              </span>
+            </td>
+            <td>
+              ${
+                isBooked
+                  ? `<strong>${s.patient_name}</strong> <span class="num" style="color:var(--ink-muted);">(${s.patient_age}y)</span><br><span class="num" style="font-size:12px; color:var(--ink-muted);">+${s.patient_phone}</span>`
+                  : '<span style="color:var(--ink-faint);">—</span>'
+              }
+            </td>
+            <td class="num">${s.appointment_id ? `<strong>${s.appointment_id}</strong>` : '<span style="color:var(--ink-faint);">—</span>'}</td>
+            <td style="text-align: right;">
+              ${
+                isBooked
+                  ? `<button class="warn-action" onclick="cancelSlot('${s.slot_id}')">Release</button>`
+                  : `<button class="ghost-sm" onclick="delSlot('${s.slot_id}')">Remove</button>`
+              }
+            </td>
+          </tr>
+        `;
+          })
+          .join("");
       }
 
       async function refreshAll() {
-        const res = await fetch("/api/overview");
-        const data = await res.json();
+        const dot = document.getElementById("syncDot");
+        try {
+          const res = await fetch("/api/overview");
+          const data = await res.json();
 
-        allSlots = data.slots;
-        const booked = allSlots.filter((s) => s.status === "Booked").length;
-        document.getElementById("bookedCount").textContent = booked;
-        document.getElementById("freeCount").textContent =
-          allSlots.length - booked;
-        document.getElementById("totalCount").textContent = allSlots.length;
+          allSlots = data.slots || [];
+          allDoctors = data.doctors || [];
+          const handoffs = data.handoffs || [];
 
-        document.getElementById("docSelect").innerHTML = data.doctors
-          .map(
-            (d) =>
-              `<option value="${d.doctor_id}">${d.name} — ${d.department} (₹${d.fee})</option>`,
+          const total = allSlots.length;
+          const booked = allSlots.filter((s) => s.status === "Booked").length;
+          const free = total - booked;
+          const utilPct = total ? Math.round((booked / total) * 100) : 0;
+          const openHandoffs = handoffs.filter((h) => h.status === "Open");
+
+          document.getElementById("kpiBooked").textContent = booked;
+          document.getElementById("kpiBookedShare").textContent =
+            `${utilPct}% share`;
+          document.getElementById("barBooked").style.width = `${utilPct}%`;
+
+          document.getElementById("kpiFree").textContent = free;
+          document.getElementById("kpiFreeBaseline").textContent =
+            `of ${total} total`;
+          document.getElementById("barFree").style.width =
+            `${total ? Math.round((free / total) * 100) : 0}%`;
+
+          document.getElementById("kpiUtil").textContent = `${utilPct}%`;
+          document.getElementById("kpiUtilDelta").textContent =
+            utilPct >= 75 ? "on target" : `${75 - utilPct}% to goal`;
+          document.getElementById("barUtil").style.width = `${utilPct}%`;
+
+          document.getElementById("kpiHandoffs").textContent =
+            openHandoffs.length;
+          const handoffTile = document.getElementById("handoffTile");
+          if (openHandoffs.length > 0) {
+            handoffTile.classList.add("attention");
+            document.getElementById("kpiHandoffState").textContent =
+              "needs reply";
+            document.getElementById("kpiHandoffState").className =
+              "kpi-delta warn";
+            document.getElementById("barHandoff").style.width = "100%";
+          } else {
+            handoffTile.classList.remove("attention");
+            document.getElementById("kpiHandoffState").textContent =
+              "all clear";
+            document.getElementById("kpiHandoffState").className =
+              "kpi-delta ok";
+            document.getElementById("barHandoff").style.width = "0%";
+          }
+
+          const prevDoc = document.getElementById("filterDoctor").value;
+          const prevDate = document.getElementById("filterDate").value;
+
+          document.getElementById("docSelect").innerHTML = allDoctors
+            .map(
+              (d) =>
+                `<option value="${d.doctor_id}">${d.name} (${d.department})</option>`,
+            )
+            .join("");
+
+          document.getElementById("filterDoctor").innerHTML =
+            '<option value="ALL">All Doctors</option>' +
+            allDoctors
+              .map((d) => `<option value="${d.doctor_id}">${d.name}</option>`)
+              .join("");
+          document.getElementById("filterDoctor").value = prevDoc || "ALL";
+
+          const uniqueDates = [...new Set(allSlots.map((s) => s.date))].sort();
+          document.getElementById("filterDate").innerHTML =
+            '<option value="ALL">All Dates</option>' +
+            uniqueDates
+              .map((dt) => `<option value="${dt}">${dt}</option>`)
+              .join("");
+          document.getElementById("filterDate").value = uniqueDates.includes(
+            prevDate,
           )
-          .join("");
+            ? prevDate
+            : "ALL";
 
-        renderSlots();
+          renderCapacity();
+          renderSlots();
 
-        document.getElementById("handoffBody").innerHTML = data.handoffs.length
-          ? data.handoffs
-              .map(
-                (h) => `
-            <tr>
-              <td>${new Date(h.timestamp).toLocaleString()}</td>
-              <td>+${h.phone}</td>
-              <td>${h.message}</td>
-              <td><strong>${h.status}</strong></td>
-            </tr>`,
-              )
-              .join("")
-          : '<tr><td colspan="4">No handoff requests.</td></tr>';
+          document.getElementById("handoffCountBadge").textContent =
+            `${openHandoffs.length} open`;
+          document.getElementById("handoffList").innerHTML = handoffs.length
+            ? handoffs
+                .slice(0, 6)
+                .map(
+                  (h) => `
+              <div class="handoff-item">
+                <div class="handoff-top">
+                  <strong class="num" style="color:var(--ink);">+${h.phone}</strong>
+                  <span>${h.status === "Open" ? '<span class="pill open">Open</span>' : "Resolved"}</span>
+                </div>
+                <div class="handoff-msg">${h.message}</div>
+                <div style="font-size:11px; color:var(--ink-faint);" class="num">${new Date(h.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>
+              </div>
+            `,
+                )
+                .join("")
+            : '<div class="empty-state">No reception escalations.</div>';
+
+          dot.classList.remove("stale");
+          document.getElementById("lastSync").textContent =
+            `Synced ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+        } catch (e) {
+          dot.classList.add("stale");
+          document.getElementById("lastSync").textContent = "Sync retrying...";
+        }
       }
 
       async function createBulkSlots() {
@@ -315,32 +1075,33 @@
           headers: getHeaders(),
           body: JSON.stringify(body),
         });
-        if (!res.ok) return alert("Failed to create slots (check Admin Key)");
+        if (!res.ok)
+          return alert("Unauthorized: check your Admin Key in the top bar.");
+        toggleDrawer();
         refreshAll();
       }
 
       async function cancelSlot(slotId) {
-        if (
-          !confirm(`Cancel booking on slot ${slotId} and make it Free again?`)
-        )
-          return;
-        await fetch(`/api/slots/${slotId}/cancel`, {
+        if (!confirm(`Release booking on slot ${slotId} back to Free?`)) return;
+        const res = await fetch(`/api/slots/${slotId}/cancel`, {
           method: "POST",
           headers: getHeaders(),
         });
+        if (!res.ok) return alert("Unauthorized: check your Admin Key.");
         refreshAll();
       }
 
       async function delSlot(slotId) {
-        await fetch(`/api/slots/${slotId}`, {
+        const res = await fetch(`/api/slots/${slotId}`, {
           method: "DELETE",
           headers: getHeaders(),
         });
+        if (!res.ok) return alert("Unauthorized: check your Admin Key.");
         refreshAll();
       }
 
       refreshAll();
-      setInterval(refreshAll, 5000); // Auto-refreshes every 5 seconds during live demo
+      setInterval(refreshAll, 5000);
     </script>
   </body>
 </html>
