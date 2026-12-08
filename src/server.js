@@ -3,7 +3,7 @@ const express = require("express");
 const axios = require("axios");
 const path = require("path");
 const { pool, initDB } = require("./db");
-const { getT } = require("./i18n");
+const { getT, localizeSpecialty, localizeFaq } = require("./i18n");
 
 const app = express();
 app.use(express.json());
@@ -21,7 +21,7 @@ const {
 const WA_URL = `https://graph.facebook.com/${GRAPH_API_VERSION}/${PHONE_NUMBER_ID}/messages`;
 
 const sessions = new Map();
-const userLangs = new Map(); // Persists language per WhatsApp phone number
+const userLangs = new Map();
 const processedMessages = new Set();
 
 function getLang(phone) {
@@ -50,6 +50,41 @@ async function sendWA(to, payload) {
       "WhatsApp API Error:",
       JSON.stringify(err.response?.data || err.message, null, 2),
     );
+  }
+}
+
+// --- ATOMIC APPOINTMENT RELEASE HELPER ---
+async function releaseAppointment(apptId, phone) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query(
+      `UPDATE appointments
+       SET status = 'Cancelled'
+       WHERE appointment_id = $1 AND phone = $2 AND status = 'Confirmed'
+       RETURNING *`,
+      [apptId, phone],
+    );
+    if (rows.length === 0) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+    const appt = rows[0];
+    await client.query(
+      "UPDATE slots SET status = 'Free', appointment_id = NULL WHERE slot_id = $1",
+      [appt.slot_id],
+    );
+    const { rows: docRows } = await client.query(
+      "SELECT * FROM doctors WHERE doctor_id = $1",
+      [appt.doctor_id],
+    );
+    await client.query("COMMIT");
+    return { appt, doctor: docRows[0] };
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
   }
 }
 
@@ -149,7 +184,8 @@ async function sendMainMenu(to, customGreeting) {
 }
 
 async function sendSpecialtyMenu(to) {
-  const t = getT(getLang(to));
+  const lang = getLang(to);
+  const t = getT(lang);
   const { rows } = await pool.query(
     "SELECT DISTINCT department FROM doctors ORDER BY department ASC LIMIT 10",
   );
@@ -166,11 +202,14 @@ async function sendSpecialtyMenu(to) {
         sections: [
           {
             title: t.availDepts.slice(0, 24),
-            rows: rows.map((r) => ({
-              id: `SPEC_${r.department}`,
-              title: r.department.slice(0, 24),
-              description: t.bookDeptDesc(r.department).slice(0, 72),
-            })),
+            rows: rows.map((r) => {
+              const localDept = localizeSpecialty(lang, r.department);
+              return {
+                id: `SPEC_${r.department}`,
+                title: localDept.slice(0, 24),
+                description: t.bookDeptDesc(localDept).slice(0, 72),
+              };
+            }),
           },
         ],
       },
@@ -179,7 +218,10 @@ async function sendSpecialtyMenu(to) {
 }
 
 async function handleDoctorOrDateStep(to, department) {
-  const t = getT(getLang(to));
+  const lang = getLang(to);
+  const t = getT(lang);
+  const localDept = localizeSpecialty(lang, department);
+
   const { rows: docs } = await pool.query(
     "SELECT * FROM doctors WHERE department = $1 ORDER BY doctor_id ASC",
     [department],
@@ -206,7 +248,7 @@ async function handleDoctorOrDateStep(to, department) {
     type: "interactive",
     interactive: {
       type: "list",
-      header: { type: "text", text: department.slice(0, 60) },
+      header: { type: "text", text: localDept.slice(0, 60) },
       body: { text: t.selectDocBody },
       action: {
         button: t.selectDocBtn.slice(0, 20),
@@ -230,7 +272,10 @@ async function handleDoctorOrDateStep(to, department) {
 }
 
 async function sendDateMenu(to, ctx) {
-  const t = getT(getLang(to));
+  const lang = getLang(to);
+  const t = getT(lang);
+  const localDept = localizeSpecialty(lang, ctx.department);
+
   const { rows: dates } = await pool.query(
     `SELECT date, COUNT(*)::int AS free_count
      FROM slots
@@ -246,7 +291,7 @@ async function sendDateMenu(to, ctx) {
       type: "interactive",
       interactive: {
         type: "button",
-        body: { text: t.noSlotsDoc(ctx.doctorName, ctx.department) },
+        body: { text: t.noSlotsDoc(ctx.doctorName, localDept) },
         action: {
           buttons: [
             {
@@ -271,7 +316,7 @@ async function sendDateMenu(to, ctx) {
       type: "list",
       header: {
         type: "text",
-        text: `${ctx.doctorName} (${ctx.department})`.slice(0, 60),
+        text: `${ctx.doctorName} (${localDept})`.slice(0, 60),
       },
       body: { text: t.selectDateBody(ctx.fee) },
       action: {
@@ -292,7 +337,10 @@ async function sendDateMenu(to, ctx) {
 }
 
 async function sendTimeSlotMenu(to, ctx, date) {
-  const t = getT(getLang(to));
+  const lang = getLang(to);
+  const t = getT(lang);
+  const localDept = localizeSpecialty(lang, ctx.department);
+
   const { rows: slots } = await pool.query(
     `SELECT slot_id, time
      FROM slots
@@ -322,7 +370,7 @@ async function sendTimeSlotMenu(to, ctx, date) {
             rows: slots.map((s) => ({
               id: `SLOT_${s.slot_id}`,
               title: s.time,
-              description: `${ctx.department} • ₹${ctx.fee}`.slice(0, 72),
+              description: `${localDept} • ₹${ctx.fee}`.slice(0, 72),
             })),
           },
         ],
@@ -355,10 +403,10 @@ app.post("/webhook", async (req, res) => {
     msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id;
   const textBody = msg.text?.body?.trim();
   const state = sessions.get(from) || { step: "IDLE" };
-  const t = getT(getLang(from));
+  const lang = getLang(from);
+  const t = getT(lang);
 
   try {
-    // Language selection handler
     if (tapId?.startsWith("LANG_")) {
       const selectedLang = tapId.replace("LANG_", "");
       userLangs.set(from, selectedLang);
@@ -398,6 +446,7 @@ app.post("/webhook", async (req, res) => {
       return;
     }
 
+    // --- MY APPOINTMENTS + 1-TAP CANCEL / RESCHEDULE ---
     if (tapId === "MENU_MY_APPT") {
       const { rows: myAppts } = await pool.query(
         `SELECT a.appointment_id, a.patient_name, a.age, a.date, a.time, d.name AS doctor_name, d.department
@@ -408,23 +457,183 @@ app.post("/webhook", async (req, res) => {
         [from],
       );
 
-      const replyText = myAppts.length
-        ? t.myApptsHeader +
-          myAppts
-            .map(
-              (a, idx) =>
-                `${idx + 1}. *${a.appointment_id}* — ${a.patient_name} (${a.age}y)\n` +
-                `   ${a.doctor_name} (${a.department})\n` +
-                `   🗓️ ${a.date} • *${a.time}*`,
-            )
-            .join("\n\n")
-        : t.noAppts;
+      if (myAppts.length === 0) {
+        await sendWA(from, {
+          type: "interactive",
+          interactive: {
+            type: "button",
+            body: { text: t.noAppts },
+            action: {
+              buttons: [
+                {
+                  type: "reply",
+                  reply: {
+                    id: "MENU_BOOK",
+                    title: t.menuBookTitle.slice(0, 20),
+                  },
+                },
+                {
+                  type: "reply",
+                  reply: { id: "NAV_HOME", title: t.mainMenuBtn.slice(0, 20) },
+                },
+              ],
+            },
+          },
+        });
+        return;
+      }
+
+      if (myAppts.length === 1) {
+        const a = myAppts[0];
+        const localDept = localizeSpecialty(lang, a.department);
+        const bodyText =
+          t.myApptsHeader +
+          `1. *${a.appointment_id}* — ${a.patient_name} (${a.age})\n` +
+          `   ${a.doctor_name} (${localDept})\n` +
+          `   🗓️ ${a.date} • *${a.time}*`;
+
+        await sendWA(from, {
+          type: "interactive",
+          interactive: {
+            type: "button",
+            body: { text: bodyText },
+            action: {
+              buttons: [
+                {
+                  type: "reply",
+                  reply: {
+                    id: `CANCEL_${a.appointment_id}`,
+                    title: t.cancelBookingBtn.slice(0, 20),
+                  },
+                },
+                {
+                  type: "reply",
+                  reply: {
+                    id: `RESCHED_${a.appointment_id}`,
+                    title: t.rescheduleBtn.slice(0, 20),
+                  },
+                },
+                {
+                  type: "reply",
+                  reply: { id: "NAV_HOME", title: t.mainMenuBtn.slice(0, 20) },
+                },
+              ],
+            },
+          },
+        });
+        return;
+      }
+
+      // Multiple bookings: send summary + interactive picker list to cancel/reschedule
+      const summaryLines = myAppts
+        .map(
+          (a, idx) =>
+            `${idx + 1}. *${a.appointment_id}* — ${a.patient_name}\n` +
+            `   ${a.doctor_name} (${localizeSpecialty(lang, a.department)})\n` +
+            `   🗓️ ${a.date} • *${a.time}*`,
+        )
+        .join("\n\n");
 
       await sendWA(from, {
         type: "interactive",
         interactive: {
+          type: "list",
+          body: { text: t.myApptsHeader + summaryLines },
+          action: {
+            button: t.manageApptsBtn.slice(0, 20),
+            sections: [
+              {
+                title: t.selectApptSection.slice(0, 24),
+                rows: myAppts.slice(0, 9).map((a) => ({
+                  id: `MANAGE_${a.appointment_id}`,
+                  title: `${a.appointment_id} • ${a.time}`.slice(0, 24),
+                  description:
+                    `${a.doctor_name} (${a.date}) — ${a.patient_name}`.slice(
+                      0,
+                      72,
+                    ),
+                })),
+              },
+            ],
+          },
+        },
+      });
+      return;
+    }
+
+    // Selected a specific appointment when user has >1 booking
+    if (tapId?.startsWith("MANAGE_")) {
+      const apptId = tapId.replace("MANAGE_", "");
+      const { rows } = await pool.query(
+        `SELECT a.*, d.name AS doctor_name, d.department
+         FROM appointments a
+         JOIN doctors d ON a.doctor_id = d.doctor_id
+         WHERE a.appointment_id = $1 AND a.phone = $2 AND a.status = 'Confirmed'`,
+        [apptId, from],
+      );
+      if (!rows[0]) {
+        await sendMainMenu(from, t.apptNotFound);
+        return;
+      }
+      const a = rows[0];
+      const localDept = localizeSpecialty(lang, a.department);
+      await sendWA(from, {
+        type: "interactive",
+        interactive: {
           type: "button",
-          body: { text: replyText },
+          body: {
+            text:
+              `*${a.appointment_id}* — ${a.patient_name}\n` +
+              `${a.doctor_name} (${localDept})\n` +
+              `🗓️ ${a.date} • *${a.time}*`,
+          },
+          action: {
+            buttons: [
+              {
+                type: "reply",
+                reply: {
+                  id: `CANCEL_${a.appointment_id}`,
+                  title: t.cancelBookingBtn.slice(0, 20),
+                },
+              },
+              {
+                type: "reply",
+                reply: {
+                  id: `RESCHED_${a.appointment_id}`,
+                  title: t.rescheduleBtn.slice(0, 20),
+                },
+              },
+              {
+                type: "reply",
+                reply: { id: "NAV_HOME", title: t.mainMenuBtn.slice(0, 20) },
+              },
+            ],
+          },
+        },
+      });
+      return;
+    }
+
+    // 1-Tap Cancel: frees the PostgreSQL slot immediately
+    if (tapId?.startsWith("CANCEL_")) {
+      const apptId = tapId.replace("CANCEL_", "");
+      const released = await releaseAppointment(apptId, from);
+      if (!released) {
+        await sendMainMenu(from, t.apptNotFound);
+        return;
+      }
+      await sendWA(from, {
+        type: "interactive",
+        interactive: {
+          type: "button",
+          body: {
+            text: t.apptCancelled(
+              released.appt.appointment_id,
+              released.doctor.name,
+              released.appt.date,
+              released.appt.time,
+            ),
+          },
           action: {
             buttons: [
               {
@@ -438,6 +647,27 @@ app.post("/webhook", async (req, res) => {
             ],
           },
         },
+      });
+      return;
+    }
+
+    // 1-Tap Reschedule: releases old slot & jumps straight to new date picker for the same doctor
+    if (tapId?.startsWith("RESCHED_")) {
+      const apptId = tapId.replace("RESCHED_", "");
+      const released = await releaseAppointment(apptId, from);
+      if (!released) {
+        await sendMainMenu(from, t.apptNotFound);
+        return;
+      }
+      await sendWA(from, {
+        type: "text",
+        text: { body: t.rescheduleStarted(apptId, released.doctor.name) },
+      });
+      await sendDateMenu(from, {
+        department: released.doctor.department,
+        doctorId: released.doctor.doctor_id,
+        doctorName: released.doctor.name,
+        fee: released.doctor.fee,
       });
       return;
     }
@@ -489,11 +719,12 @@ app.post("/webhook", async (req, res) => {
         step: "INPUT_NAME",
       });
 
+      const localDept = localizeSpecialty(lang, state.department);
       await sendWA(from, {
         type: "text",
         text: {
           body: t.askName(
-            state.department,
+            localDept,
             state.doctorName,
             state.date,
             rows[0].time,
@@ -527,6 +758,7 @@ app.post("/webhook", async (req, res) => {
         return;
       }
 
+      const localDept = localizeSpecialty(lang, state.department);
       sessions.set(from, { ...state, age, step: "CONFIRM_BOOKING" });
       await sendWA(from, {
         type: "interactive",
@@ -536,7 +768,7 @@ app.post("/webhook", async (req, res) => {
             text: t.confirmSummary(
               state.patientName,
               age,
-              state.department,
+              localDept,
               state.doctorName,
               state.date,
               state.time,
@@ -570,6 +802,7 @@ app.post("/webhook", async (req, res) => {
     if (tapId === "BOOK_CONFIRM" && state.step === "CONFIRM_BOOKING") {
       const client = await pool.connect();
       const apptId = `APT-${Math.floor(1000 + Math.random() * 9000)}`;
+      const localDept = localizeSpecialty(lang, state.department);
 
       try {
         await client.query("BEGIN");
@@ -618,7 +851,7 @@ app.post("/webhook", async (req, res) => {
                 state.patientName,
                 state.age,
                 state.doctorName,
-                state.department,
+                localDept,
                 state.date,
                 state.time,
                 state.slotId,
@@ -643,9 +876,10 @@ app.post("/webhook", async (req, res) => {
       return;
     }
 
+    // --- LOCALIZED HOSPITAL FAQS ---
     if (tapId === "MENU_FAQ") {
       const { rows: faqs } = await pool.query(
-        "SELECT id, question FROM faq ORDER BY id ASC LIMIT 10",
+        "SELECT id, question, answer FROM faq ORDER BY id ASC LIMIT 10",
       );
       await sendWA(from, {
         type: "interactive",
@@ -658,11 +892,14 @@ app.post("/webhook", async (req, res) => {
             sections: [
               {
                 title: t.faqSection.slice(0, 24),
-                rows: faqs.map((f) => ({
-                  id: `FAQ_${f.id}`,
-                  title: f.question.slice(0, 24),
-                  description: t.tapDetails.slice(0, 72),
-                })),
+                rows: faqs.map((f) => {
+                  const item = localizeFaq(lang, f);
+                  return {
+                    id: `FAQ_${item.id}`,
+                    title: item.question.slice(0, 24),
+                    description: t.tapDetails.slice(0, 72),
+                  };
+                }),
               },
             ],
           },
@@ -676,7 +913,7 @@ app.post("/webhook", async (req, res) => {
       const { rows } = await pool.query("SELECT * FROM faq WHERE id = $1", [
         faqId,
       ]);
-      const item = rows[0];
+      const item = localizeFaq(lang, rows[0]);
       await sendWA(from, {
         type: "interactive",
         interactive: {
@@ -729,7 +966,6 @@ app.post("/webhook", async (req, res) => {
       return;
     }
 
-    // First-time user gets language selection; returning user gets main menu in saved language
     if (!userLangs.has(from)) {
       await sendLanguageMenu(from);
     } else {
