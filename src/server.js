@@ -3,6 +3,7 @@ const express = require("express");
 const axios = require("axios");
 const path = require("path");
 const { pool, initDB } = require("./db");
+const { getT } = require("./i18n");
 
 const app = express();
 app.use(express.json());
@@ -10,7 +11,7 @@ app.use(express.static(path.join(__dirname, "..", "public")));
 
 const {
   PORT = 3000,
-  GRAPH_API_VERSION = "v27.0",
+  GRAPH_API_VERSION = "v22.0",
   WA_TOKEN,
   PHONE_NUMBER_ID,
   VERIFY_TOKEN = "hospital_poc_verify_123",
@@ -20,7 +21,12 @@ const {
 const WA_URL = `https://graph.facebook.com/${GRAPH_API_VERSION}/${PHONE_NUMBER_ID}/messages`;
 
 const sessions = new Map();
+const userLangs = new Map(); // Persists language per WhatsApp phone number
 const processedMessages = new Set();
+
+function getLang(phone) {
+  return userLangs.get(phone) || "en";
+}
 
 async function sendWA(to, payload) {
   try {
@@ -48,42 +54,91 @@ async function sendWA(to, payload) {
 }
 
 // --- REUSABLE MENU SENDERS ---
-async function sendMainMenu(
-  to,
-  greeting = "Welcome to *CityCare Hospital* 🏥\nPlease choose an option below:",
-) {
+async function sendLanguageMenu(to) {
+  sessions.set(to, { step: "SELECT_LANG" });
+  await sendWA(to, {
+    type: "interactive",
+    interactive: {
+      type: "list",
+      header: { type: "text", text: "CityCare Hospital 🏥" },
+      body: {
+        text:
+          "Please select your preferred language:\n" +
+          "कृपया अपनी भाषा चुनें • તમારી ભાષા પસંદ કરો • तुमची भाषा निवडा",
+      },
+      action: {
+        button: "Select Language",
+        sections: [
+          {
+            title: "Languages / भाषा",
+            rows: [
+              {
+                id: "LANG_en",
+                title: "English",
+                description: "Continue in English",
+              },
+              {
+                id: "LANG_hi",
+                title: "हिंदी (Hindi)",
+                description: "हिंदी में जारी रखें",
+              },
+              {
+                id: "LANG_gu",
+                title: "ગુજરાતી (Gujarati)",
+                description: "ગુજરાતીમાં આગળ વધો",
+              },
+              {
+                id: "LANG_mr",
+                title: "मराठी (Marathi)",
+                description: "मराठीत पुढे जा",
+              },
+            ],
+          },
+        ],
+      },
+    },
+  });
+}
+
+async function sendMainMenu(to, customGreeting) {
+  const t = getT(getLang(to));
   sessions.set(to, { step: "MAIN_MENU" });
   await sendWA(to, {
     type: "interactive",
     interactive: {
       type: "list",
-      header: { type: "text", text: "CityCare Hospital" },
-      body: { text: greeting },
+      header: { type: "text", text: t.hospitalName.slice(0, 60) },
+      body: { text: customGreeting || t.welcome },
       action: {
-        button: "Open Menu",
+        button: t.openMenuBtn.slice(0, 20),
         sections: [
           {
-            title: "Patient Services",
+            title: t.sectionServices.slice(0, 24),
             rows: [
               {
                 id: "MENU_BOOK",
-                title: "Book Appointment",
-                description: "Schedule a 20-min doctor visit",
+                title: t.menuBookTitle.slice(0, 24),
+                description: t.menuBookDesc.slice(0, 72),
               },
               {
                 id: "MENU_MY_APPT",
-                title: "My Appointments",
-                description: "View your confirmed bookings",
+                title: t.menuApptTitle.slice(0, 24),
+                description: t.menuApptDesc.slice(0, 72),
               },
               {
                 id: "MENU_FAQ",
-                title: "Hospital FAQ",
-                description: "Timings, address, insurance & emergency",
+                title: t.menuFaqTitle.slice(0, 24),
+                description: t.menuFaqDesc.slice(0, 72),
               },
               {
                 id: "MENU_HANDOFF",
-                title: "Talk to Reception",
-                description: "Connect with front-desk staff",
+                title: t.menuHandoffTitle.slice(0, 24),
+                description: t.menuHandoffDesc.slice(0, 72),
+              },
+              {
+                id: "MENU_LANG",
+                title: t.menuLangTitle.slice(0, 24),
+                description: t.menuLangDesc.slice(0, 72),
               },
             ],
           },
@@ -94,6 +149,7 @@ async function sendMainMenu(
 }
 
 async function sendSpecialtyMenu(to) {
+  const t = getT(getLang(to));
   const { rows } = await pool.query(
     "SELECT DISTINCT department FROM doctors ORDER BY department ASC LIMIT 10",
   );
@@ -103,17 +159,17 @@ async function sendSpecialtyMenu(to) {
     type: "interactive",
     interactive: {
       type: "list",
-      header: { type: "text", text: "Select Specialty" },
-      body: { text: "Which specialist would you like to consult?" },
+      header: { type: "text", text: t.selectSpecHeader.slice(0, 60) },
+      body: { text: t.selectSpecBody },
       action: {
-        button: "Choose Specialty",
+        button: t.chooseSpecBtn.slice(0, 20),
         sections: [
           {
-            title: "Available Departments",
+            title: t.availDepts.slice(0, 24),
             rows: rows.map((r) => ({
               id: `SPEC_${r.department}`,
               title: r.department.slice(0, 24),
-              description: `Book a ${r.department} consultation`.slice(0, 72),
+              description: t.bookDeptDesc(r.department).slice(0, 72),
             })),
           },
         ],
@@ -123,13 +179,14 @@ async function sendSpecialtyMenu(to) {
 }
 
 async function handleDoctorOrDateStep(to, department) {
+  const t = getT(getLang(to));
   const { rows: docs } = await pool.query(
     "SELECT * FROM doctors WHERE department = $1 ORDER BY doctor_id ASC",
     [department],
   );
 
   if (docs.length === 0) {
-    await sendMainMenu(to, "No doctors currently available in that specialty.");
+    await sendMainMenu(to, t.noDocs);
     return;
   }
 
@@ -150,17 +207,17 @@ async function handleDoctorOrDateStep(to, department) {
     interactive: {
       type: "list",
       header: { type: "text", text: department.slice(0, 60) },
-      body: { text: "Select your preferred doctor:" },
+      body: { text: t.selectDocBody },
       action: {
-        button: "Select Doctor",
+        button: t.selectDocBtn.slice(0, 20),
         sections: [
           {
-            title: "Consultants",
+            title: t.consultants.slice(0, 24),
             rows: docs.map((d) => ({
               id: `DOC_${d.doctor_id}`,
               title: d.name.slice(0, 24),
               description:
-                `Fee: ₹${d.fee} • ${d.languages} (${d.days_available})`.slice(
+                `${t.feeLabel}: ₹${d.fee} • ${d.languages} (${d.days_available})`.slice(
                   0,
                   72,
                 ),
@@ -173,6 +230,7 @@ async function handleDoctorOrDateStep(to, department) {
 }
 
 async function sendDateMenu(to, ctx) {
+  const t = getT(getLang(to));
   const { rows: dates } = await pool.query(
     `SELECT date, COUNT(*)::int AS free_count
      FROM slots
@@ -188,16 +246,17 @@ async function sendDateMenu(to, ctx) {
       type: "interactive",
       interactive: {
         type: "button",
-        body: {
-          text: `Sorry, *${ctx.doctorName}* (${ctx.department}) has no free slots right now.`,
-        },
+        body: { text: t.noSlotsDoc(ctx.doctorName, ctx.department) },
         action: {
           buttons: [
             {
               type: "reply",
-              reply: { id: "MENU_BOOK", title: "← Other Specialty" },
+              reply: { id: "MENU_BOOK", title: t.otherSpecBtn.slice(0, 20) },
             },
-            { type: "reply", reply: { id: "NAV_HOME", title: "Main Menu" } },
+            {
+              type: "reply",
+              reply: { id: "NAV_HOME", title: t.mainMenuBtn.slice(0, 20) },
+            },
           ],
         },
       },
@@ -214,18 +273,16 @@ async function sendDateMenu(to, ctx) {
         type: "text",
         text: `${ctx.doctorName} (${ctx.department})`.slice(0, 60),
       },
-      body: {
-        text: `Consultation Fee: *₹${ctx.fee}*\nSelect an available date:`,
-      },
+      body: { text: t.selectDateBody(ctx.fee) },
       action: {
-        button: "Select Date",
+        button: t.selectDateBtn.slice(0, 20),
         sections: [
           {
-            title: "Available Dates",
+            title: t.availDates.slice(0, 24),
             rows: dates.map((d) => ({
               id: `DATE_${d.date}`,
               title: d.date,
-              description: `${d.free_count} twenty-min slots available`,
+              description: t.slotsAvailDesc(d.free_count).slice(0, 72),
             })),
           },
         ],
@@ -235,6 +292,7 @@ async function sendDateMenu(to, ctx) {
 }
 
 async function sendTimeSlotMenu(to, ctx, date) {
+  const t = getT(getLang(to));
   const { rows: slots } = await pool.query(
     `SELECT slot_id, time
      FROM slots
@@ -254,17 +312,17 @@ async function sendTimeSlotMenu(to, ctx, date) {
     type: "interactive",
     interactive: {
       type: "list",
-      header: { type: "text", text: `Slots on ${date}` },
-      body: { text: `Choose a 20-minute time slot with *${ctx.doctorName}*:` },
+      header: { type: "text", text: t.slotsOnHeader(date).slice(0, 60) },
+      body: { text: t.chooseSlotBody(ctx.doctorName) },
       action: {
-        button: "Select Time",
+        button: t.selectTimeBtn.slice(0, 20),
         sections: [
           {
-            title: "20-Minute Slots",
+            title: t.twentyMinSlots.slice(0, 24),
             rows: slots.map((s) => ({
               id: `SLOT_${s.slot_id}`,
               title: s.time,
-              description: `${ctx.department} • ₹${ctx.fee}`,
+              description: `${ctx.department} • ₹${ctx.fee}`.slice(0, 72),
             })),
           },
         ],
@@ -297,14 +355,28 @@ app.post("/webhook", async (req, res) => {
     msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id;
   const textBody = msg.text?.body?.trim();
   const state = sessions.get(from) || { step: "IDLE" };
+  const t = getT(getLang(from));
 
   try {
+    // Language selection handler
+    if (tapId?.startsWith("LANG_")) {
+      const selectedLang = tapId.replace("LANG_", "");
+      userLangs.set(from, selectedLang);
+      await sendMainMenu(from);
+      return;
+    }
+
+    if (tapId === "MENU_LANG") {
+      await sendLanguageMenu(from);
+      return;
+    }
+
     if (tapId === "HANDOFF_EXIT") {
       await pool.query(
         "UPDATE handoffs SET status = 'Resolved' WHERE phone = $1 AND status = 'Open'",
         [from],
       );
-      await sendMainMenu(from, "Bot assistant resumed. How can we help?");
+      await sendMainMenu(from, t.botResumed);
       return;
     }
 
@@ -337,16 +409,16 @@ app.post("/webhook", async (req, res) => {
       );
 
       const replyText = myAppts.length
-        ? `📋 *Your Confirmed Appointments:*\n\n` +
+        ? t.myApptsHeader +
           myAppts
             .map(
               (a, idx) =>
                 `${idx + 1}. *${a.appointment_id}* — ${a.patient_name} (${a.age}y)\n` +
                 `   ${a.doctor_name} (${a.department})\n` +
-                `   🗓️ ${a.date} at *${a.time}*`,
+                `   🗓️ ${a.date} • *${a.time}*`,
             )
             .join("\n\n")
-        : "You have no confirmed appointments booked from this WhatsApp number.";
+        : t.noAppts;
 
       await sendWA(from, {
         type: "interactive",
@@ -357,9 +429,12 @@ app.post("/webhook", async (req, res) => {
             buttons: [
               {
                 type: "reply",
-                reply: { id: "MENU_BOOK", title: "Book Appointment" },
+                reply: { id: "MENU_BOOK", title: t.menuBookTitle.slice(0, 20) },
               },
-              { type: "reply", reply: { id: "NAV_HOME", title: "Main Menu" } },
+              {
+                type: "reply",
+                reply: { id: "NAV_HOME", title: t.mainMenuBtn.slice(0, 20) },
+              },
             ],
           },
         },
@@ -417,10 +492,12 @@ app.post("/webhook", async (req, res) => {
       await sendWA(from, {
         type: "text",
         text: {
-          body:
-            `🗓️ *${state.department}* (${state.doctorName})\n` +
-            `⏰ *${state.date}* at *${rows[0].time}*\n\n` +
-            `Please type the *Patient's Full Name*:`,
+          body: t.askName(
+            state.department,
+            state.doctorName,
+            state.date,
+            rows[0].time,
+          ),
         },
       });
       return;
@@ -428,10 +505,7 @@ app.post("/webhook", async (req, res) => {
 
     if (state.step === "INPUT_NAME" && textBody && !tapId) {
       if (textBody.length < 2 || textBody.length > 60) {
-        await sendWA(from, {
-          type: "text",
-          text: { body: "Please enter a valid full name (2–60 characters):" },
-        });
+        await sendWA(from, { type: "text", text: { body: t.invalidName } });
         return;
       }
       sessions.set(from, {
@@ -441,9 +515,7 @@ app.post("/webhook", async (req, res) => {
       });
       await sendWA(from, {
         type: "text",
-        text: {
-          body: `Thank you, *${textBody}*.\nNow please type the *Patient's Age* (in years):`,
-        },
+        text: { body: t.askAge(textBody) },
       });
       return;
     }
@@ -451,10 +523,7 @@ app.post("/webhook", async (req, res) => {
     if (state.step === "INPUT_AGE" && textBody && !tapId) {
       const age = parseInt(textBody, 10);
       if (isNaN(age) || age < 1 || age > 120) {
-        await sendWA(from, {
-          type: "text",
-          text: { body: "Please enter a valid numeric age between 1 and 120:" },
-        });
+        await sendWA(from, { type: "text", text: { body: t.invalidAge } });
         return;
       }
 
@@ -464,25 +533,33 @@ app.post("/webhook", async (req, res) => {
         interactive: {
           type: "button",
           body: {
-            text:
-              `📋 *Confirm Appointment Details*\n\n` +
-              `• *Patient:* ${state.patientName} (${age} yrs)\n` +
-              `• *Specialty:* ${state.department}\n` +
-              `• *Doctor:* ${state.doctorName}\n` +
-              `• *Date & Time:* ${state.date} at ${state.time}\n` +
-              `• *Consultation Fee:* ₹${state.fee}`,
+            text: t.confirmSummary(
+              state.patientName,
+              age,
+              state.department,
+              state.doctorName,
+              state.date,
+              state.time,
+              state.fee,
+            ),
           },
           action: {
             buttons: [
               {
                 type: "reply",
-                reply: { id: "BOOK_CONFIRM", title: "Confirm Booking" },
+                reply: { id: "BOOK_CONFIRM", title: t.confirmBtn.slice(0, 20) },
               },
               {
                 type: "reply",
-                reply: { id: `DATE_${state.date}`, title: "Change Time" },
+                reply: {
+                  id: `DATE_${state.date}`,
+                  title: t.changeTimeBtn.slice(0, 20),
+                },
               },
-              { type: "reply", reply: { id: "NAV_HOME", title: "Cancel" } },
+              {
+                type: "reply",
+                reply: { id: "NAV_HOME", title: t.cancelBtn.slice(0, 20) },
+              },
             ],
           },
         },
@@ -536,20 +613,22 @@ app.post("/webhook", async (req, res) => {
           interactive: {
             type: "button",
             body: {
-              text:
-                `✅ *Appointment Confirmed!*\n\n` +
-                `• *Booking ID:* ${apptId}\n` +
-                `• *Patient:* ${state.patientName} (${state.age} yrs)\n` +
-                `• *Doctor:* ${state.doctorName} (${state.department})\n` +
-                `• *Slot:* ${state.date} at ${state.time}\n` +
-                `• *Slot ID:* ${state.slotId}\n\n` +
-                `Please arrive 10 minutes prior with a photo ID.`,
+              text: t.bookingConfirmed(
+                apptId,
+                state.patientName,
+                state.age,
+                state.doctorName,
+                state.department,
+                state.date,
+                state.time,
+                state.slotId,
+              ),
             },
             action: {
               buttons: [
                 {
                   type: "reply",
-                  reply: { id: "NAV_HOME", title: "Main Menu" },
+                  reply: { id: "NAV_HOME", title: t.mainMenuBtn.slice(0, 20) },
                 },
               ],
             },
@@ -572,17 +651,17 @@ app.post("/webhook", async (req, res) => {
         type: "interactive",
         interactive: {
           type: "list",
-          header: { type: "text", text: "Hospital Information" },
-          body: { text: "Select a topic below:" },
+          header: { type: "text", text: t.faqHeader.slice(0, 60) },
+          body: { text: t.faqBody },
           action: {
-            button: "View FAQs",
+            button: t.viewFaqsBtn.slice(0, 20),
             sections: [
               {
-                title: "Frequently Asked Questions",
+                title: t.faqSection.slice(0, 24),
                 rows: faqs.map((f) => ({
                   id: `FAQ_${f.id}`,
                   title: f.question.slice(0, 24),
-                  description: "Tap to view details",
+                  description: t.tapDetails.slice(0, 72),
                 })),
               },
             ],
@@ -603,17 +682,18 @@ app.post("/webhook", async (req, res) => {
         interactive: {
           type: "button",
           body: {
-            text: item
-              ? `*${item.question}*\n\n${item.answer}`
-              : "Info unavailable.",
+            text: item ? `*${item.question}*\n\n${item.answer}` : t.infoUnavail,
           },
           action: {
             buttons: [
               {
                 type: "reply",
-                reply: { id: "MENU_BOOK", title: "Book Appointment" },
+                reply: { id: "MENU_BOOK", title: t.menuBookTitle.slice(0, 20) },
               },
-              { type: "reply", reply: { id: "NAV_HOME", title: "Main Menu" } },
+              {
+                type: "reply",
+                reply: { id: "NAV_HOME", title: t.mainMenuBtn.slice(0, 20) },
+              },
             ],
           },
         },
@@ -632,16 +712,15 @@ app.post("/webhook", async (req, res) => {
         type: "interactive",
         interactive: {
           type: "button",
-          body: {
-            text:
-              `👩‍⚕️ *Connected to Reception Desk*\n\n` +
-              `A staff member has been alerted and will reply here shortly. You may type your query now, or tap below to return to the automated bot:`,
-          },
+          body: { text: t.handoffConnected },
           action: {
             buttons: [
               {
                 type: "reply",
-                reply: { id: "HANDOFF_EXIT", title: "Resume Bot" },
+                reply: {
+                  id: "HANDOFF_EXIT",
+                  title: t.resumeBotBtn.slice(0, 20),
+                },
               },
             ],
           },
@@ -650,7 +729,12 @@ app.post("/webhook", async (req, res) => {
       return;
     }
 
-    await sendMainMenu(from);
+    // First-time user gets language selection; returning user gets main menu in saved language
+    if (!userLangs.has(from)) {
+      await sendLanguageMenu(from);
+    } else {
+      await sendMainMenu(from);
+    }
   } catch (err) {
     console.error("Webhook Error:", err);
   }
@@ -730,7 +814,6 @@ app.post("/api/slots/bulk", authAdmin, async (req, res) => {
   res.json({ created });
 });
 
-// Admin can cancel a booked slot and release it back to 'Free'
 app.post("/api/slots/:slotId/cancel", authAdmin, async (req, res) => {
   const client = await pool.connect();
   try {
