@@ -92,6 +92,26 @@ async function initDb() {
     );
   `);
 
+  // Non-destructive column migrations for pre-existing Neon PostgreSQL tables
+  await pool.query(`
+    ALTER TABLE doctors ADD COLUMN IF NOT EXISTS languages VARCHAR(80) DEFAULT 'EN, HI';
+    ALTER TABLE doctors ADD COLUMN IF NOT EXISTS days VARCHAR(60) DEFAULT 'Mon–Sat';
+    ALTER TABLE doctors ADD COLUMN IF NOT EXISTS fee INT NOT NULL DEFAULT 500;
+
+    ALTER TABLE slots ADD COLUMN IF NOT EXISTS appointment_id VARCHAR(30);
+    ALTER TABLE slots ADD COLUMN IF NOT EXISTS patient_name VARCHAR(120);
+    ALTER TABLE slots ADD COLUMN IF NOT EXISTS patient_age INT;
+    ALTER TABLE slots ADD COLUMN IF NOT EXISTS patient_phone VARCHAR(25);
+    ALTER TABLE slots ADD COLUMN IF NOT EXISTS attendance_status VARCHAR(20) NOT NULL DEFAULT 'Pending';
+    ALTER TABLE slots ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+
+    ALTER TABLE followups ADD COLUMN IF NOT EXISTS reminder_status VARCHAR(30) NOT NULL DEFAULT 'Queued';
+    ALTER TABLE followups ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+
+    ALTER TABLE handoffs ADD COLUMN IF NOT EXISTS time VARCHAR(20) NOT NULL DEFAULT 'Just now';
+    ALTER TABLE handoffs ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+  `);
+
   await ensureDefaultDoctors();
   await ensureRollingSlots();
 }
