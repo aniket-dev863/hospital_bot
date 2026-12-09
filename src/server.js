@@ -11,6 +11,12 @@ const {
   getBookableSlotsForDoctorAndDate,
   bookSlotForPatient,
 } = require("./db");
+const {
+  TRANSLATIONS,
+  getT,
+  localizeSpecialty,
+  localizeFaq,
+} = require("./i18n");
 
 const app = express();
 app.use(express.json());
@@ -22,6 +28,366 @@ app.get(["/", "/admin"], (req, res) => {
 
 const ADMIN_KEY = process.env.ADMIN_KEY || "admin123";
 const RECEPTION_KEY = process.env.RECEPTION_KEY || "reception123";
+const VERIFY_TOKEN = process.env.VERIFY_TOKEN || "citycare_verify_token";
+const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN || "";
+const PHONE_NUMBER_ID = process.env.PHONE_NUMBER_ID || "";
+
+const userLangs = new Map();
+const sessions = new Map();
+
+/* ---------- Meta WhatsApp Cloud API Sender ---------- */
+async function sendWhatsApp(to, payload) {
+  if (!WHATSAPP_TOKEN || !PHONE_NUMBER_ID) {
+    console.log("[WhatsApp Mock Outbound]", to, JSON.stringify(payload));
+    return;
+  }
+  const res = await fetch(
+    `https://graph.facebook.com/v20.0/${PHONE_NUMBER_ID}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${WHATSAPP_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ messaging_product: "whatsapp", to, ...payload }),
+    },
+  );
+  if (!res.ok) {
+    const errText = await res.text();
+    console.error("WhatsApp API error:", res.status, errText);
+  }
+}
+
+async function sendText(to, body) {
+  return sendWhatsApp(to, { type: "text", text: { body } });
+}
+
+async function sendLanguageMenu(to) {
+  return sendWhatsApp(to, {
+    type: "interactive",
+    interactive: {
+      type: "list",
+      body: {
+        text: "Welcome to *CityCare Hospital* 🏥\nPlease choose your preferred language:\n\nभाषा चुनें · भाषा निवडा · ભાષા પસંદ કરો",
+      },
+      action: {
+        button: "Select Language",
+        sections: [
+          {
+            title: "Languages",
+            rows: [
+              {
+                id: "LANG_en",
+                title: "English",
+                description: "Continue in English",
+              },
+              {
+                id: "LANG_hi",
+                title: "हिन्दी (Hindi)",
+                description: "हिन्दी में आगे बढ़ें",
+              },
+              {
+                id: "LANG_mr",
+                title: "मराठी (Marathi)",
+                description: "मराठीत पुढे जा",
+              },
+              {
+                id: "LANG_gu",
+                title: "ગુજરાતી (Gujarati)",
+                description: "ગુજરાતીમાં આગળ વધો",
+              },
+            ],
+          },
+        ],
+      },
+    },
+  });
+}
+
+async function sendMainMenu(to, lang) {
+  const t = getT(lang);
+  return sendWhatsApp(to, {
+    type: "interactive",
+    interactive: {
+      type: "button",
+      body: { text: t.welcome },
+      action: {
+        buttons: [
+          {
+            type: "reply",
+            reply: { id: "ACT_BOOK", title: t.bookBtn.slice(0, 20) },
+          },
+          {
+            type: "reply",
+            reply: { id: "ACT_MY_APPTS", title: t.myApptsBtn.slice(0, 20) },
+          },
+          {
+            type: "reply",
+            reply: { id: "ACT_DESK", title: t.deskBtn.slice(0, 20) },
+          },
+        ],
+      },
+    },
+  });
+}
+
+/* ---------- Meta WhatsApp Webhook Verification & Incoming Handler ---------- */
+app.get("/webhook", (req, res) => {
+  const mode = req.query["hub.mode"];
+  const token = req.query["hub.verify_token"];
+  const challenge = req.query["hub.challenge"];
+
+  if (mode === "subscribe" && token === VERIFY_TOKEN) {
+    console.log("WhatsApp webhook verified successfully.");
+    return res.status(200).send(challenge);
+  }
+  return res.sendStatus(403);
+});
+
+app.post("/webhook", async (req, res) => {
+  res.sendStatus(200);
+  try {
+    const entry = req.body?.entry?.[0];
+    const change = entry?.changes?.[0]?.value;
+    const msg = change?.messages?.[0];
+    if (!msg) return;
+
+    const from = msg.from;
+    const interactiveId =
+      msg.interactive?.button_reply?.id ||
+      msg.interactive?.list_reply?.id ||
+      "";
+    const textBody = (msg.text?.body || "").trim();
+    const upperText = textBody.toUpperCase();
+
+    // Language switch or first-time greeting
+    if (interactiveId.startsWith("LANG_")) {
+      const chosen = interactiveId.replace("LANG_", "");
+      const validLang = TRANSLATIONS[chosen] ? chosen : "en";
+      userLangs.set(from, validLang);
+      sessions.delete(from);
+      const t = getT(validLang);
+      await sendText(from, t.langChanged);
+      await sendMainMenu(from, validLang);
+      return;
+    }
+
+    if (
+      ["HI", "HELLO", "START", "MENU", "LANGUAGE", "भाषा", "ભાષા"].includes(
+        upperText,
+      )
+    ) {
+      sessions.delete(from);
+      if (
+        !userLangs.has(from) ||
+        ["LANGUAGE", "भाषा", "ભાષા"].includes(upperText)
+      ) {
+        await sendLanguageMenu(from);
+      } else {
+        await sendMainMenu(from, userLangs.get(from));
+      }
+      return;
+    }
+
+    if (!userLangs.has(from)) {
+      await sendLanguageMenu(from);
+      return;
+    }
+
+    const lang = userLangs.get(from);
+    const t = getT(lang);
+    const session = sessions.get(from) || {};
+
+    // Main Menu Actions
+    if (interactiveId === "ACT_BOOK") {
+      const { rows: doctors } = await pool.query(
+        "SELECT * FROM doctors ORDER BY doctor_id ASC",
+      );
+      sessions.set(from, { step: "SELECT_DOCTOR" });
+      await sendWhatsApp(from, {
+        type: "interactive",
+        interactive: {
+          type: "list",
+          body: { text: t.chooseDoc },
+          action: {
+            button: t.bookBtn.slice(0, 20),
+            sections: [
+              {
+                title: "OPD Consultants",
+                rows: doctors.map((d) => ({
+                  id: `DOC_${d.doctor_id}`,
+                  title: d.name.slice(0, 24),
+                  description:
+                    `${localizeSpecialty(lang, d.department)} · ₹${d.fee}`.slice(
+                      0,
+                      72,
+                    ),
+                })),
+              },
+            ],
+          },
+        },
+      });
+      return;
+    }
+
+    if (interactiveId === "ACT_MY_APPTS") {
+      const ist = getISTNow();
+      const { rows } = await pool.query(
+        `SELECT s.appointment_id, s.patient_name, s.date, s.time, d.name AS doctor_name
+         FROM slots s
+         JOIN doctors d ON d.doctor_id = s.doctor_id
+         WHERE s.patient_phone = $1 AND s.status = 'Booked' AND s.date >= $2
+         ORDER BY s.date ASC, s.time ASC`,
+        [from, ist.dateStr],
+      );
+      await sendText(from, rows.length ? t.activeList(rows) : t.noBookings);
+      return;
+    }
+
+    if (interactiveId === "ACT_DESK") {
+      sessions.set(from, { step: "DESK_MESSAGE" });
+      await sendText(from, t.askDesk);
+      return;
+    }
+
+    // Step 1: Doctor Selected -> Show Available Dates (+2h IST buffer applied)
+    if (interactiveId.startsWith("DOC_")) {
+      const doctorId = interactiveId.replace("DOC_", "");
+      const dates = await getBookableDatesForDoctor(doctorId);
+      if (!dates.length) {
+        await sendText(from, t.noDates);
+        await sendMainMenu(from, lang);
+        return;
+      }
+      sessions.set(from, { step: "SELECT_DATE", doctorId });
+      await sendWhatsApp(from, {
+        type: "interactive",
+        interactive: {
+          type: "list",
+          body: { text: t.chooseDate },
+          action: {
+            button: "Select Date",
+            sections: [
+              {
+                title: "Available Dates",
+                rows: dates.map((dt) => ({
+                  id: `DATE_${dt}`,
+                  title: dt,
+                  description: "OPD slots open (+2h buffer)",
+                })),
+              },
+            ],
+          },
+        },
+      });
+      return;
+    }
+
+    // Step 2: Date Selected -> Show Available Time Slots (+2h IST buffer applied)
+    if (interactiveId.startsWith("DATE_") && session.doctorId) {
+      const dateStr = interactiveId.replace("DATE_", "");
+      const freeSlots = await getBookableSlotsForDoctorAndDate(
+        session.doctorId,
+        dateStr,
+      );
+      if (!freeSlots.length) {
+        await sendText(from, t.noSlots);
+        return;
+      }
+      sessions.set(from, { ...session, step: "SELECT_SLOT", dateStr });
+      await sendWhatsApp(from, {
+        type: "interactive",
+        interactive: {
+          type: "list",
+          body: { text: t.chooseTime },
+          action: {
+            button: "Select Time",
+            sections: [
+              {
+                title: `${dateStr} Slots`,
+                rows: freeSlots.slice(0, 10).map((s) => ({
+                  id: `SLOT_${s.slot_id}`,
+                  title: `${s.time} IST`,
+                  description: `Slot ${s.slot_id}`,
+                })),
+              },
+            ],
+          },
+        },
+      });
+      return;
+    }
+
+    // Step 3: Time Slot Selected -> Ask Patient Name
+    if (interactiveId.startsWith("SLOT_")) {
+      const slotId = interactiveId.replace("SLOT_", "");
+      sessions.set(from, { ...session, step: "ASK_NAME", slotId });
+      await sendText(from, t.askName);
+      return;
+    }
+
+    // Text Steps: Name -> Age -> Confirm Booking, or Reception Escalation
+    if (textBody) {
+      if (session.step === "ASK_NAME") {
+        sessions.set(from, {
+          ...session,
+          step: "ASK_AGE",
+          patientName: textBody,
+        });
+        await sendText(from, t.askAge);
+        return;
+      }
+
+      if (session.step === "ASK_AGE") {
+        const age = parseInt(textBody, 10);
+        if (isNaN(age) || age < 1 || age > 110) {
+          await sendText(from, t.invalidAge);
+          return;
+        }
+        const booking = await bookSlotForPatient({
+          slotId: session.slotId,
+          patientName: session.patientName,
+          patientAge: age,
+          patientPhone: from,
+        });
+        sessions.delete(from);
+        if (!booking.ok) {
+          await sendText(from, t.slotTaken);
+          await sendMainMenu(from, lang);
+          return;
+        }
+        const { rows: docRows } = await pool.query(
+          "SELECT name FROM doctors WHERE doctor_id = $1",
+          [booking.slot.doctor_id],
+        );
+        await sendText(
+          from,
+          t.booked({
+            ...booking.slot,
+            doctor_name: docRows[0]?.name || "Consultant",
+          }),
+        );
+        return;
+      }
+
+      if (session.step === "DESK_MESSAGE") {
+        const ist = getISTNow();
+        await pool.query(
+          `INSERT INTO handoffs (phone, message, status, time) VALUES ($1, $2, 'Open', $3)`,
+          [from, textBody, `${ist.timeStr} IST`],
+        );
+        sessions.delete(from);
+        await sendText(from, t.deskLogged);
+        return;
+      }
+    }
+
+    await sendMainMenu(from, lang);
+  } catch (err) {
+    console.error("POST /webhook error:", err);
+  }
+});
 
 /* ---------- Role Authentication Middleware ---------- */
 function resolveRole(req) {
@@ -123,7 +489,6 @@ app.patch(
         return res.status(404).json({ error: "Booked slot not found." });
       }
 
-      // If reverting check-in to Pending, also remove any follow-up created from this visit
       if (attendance_status === "Pending") {
         await pool.query("DELETE FROM followups WHERE source_slot_id = $1", [
           slotId,
@@ -138,7 +503,7 @@ app.patch(
   },
 );
 
-/* ---------- Reception & Admin: Release Booked Slot ---------- */
+/* ---------- Reception & Admin: Release & Restore Booked Slot ---------- */
 app.post("/api/admin/slots/:slotId/release", requireStaff, async (req, res) => {
   try {
     const { slotId } = req.params;
@@ -162,7 +527,6 @@ app.post("/api/admin/slots/:slotId/release", requireStaff, async (req, res) => {
   }
 });
 
-/* ---------- Reception & Admin: Restore Released Booking (Undo) ---------- */
 app.post("/api/admin/slots/:slotId/restore", requireStaff, async (req, res) => {
   try {
     const { slotId } = req.params;
@@ -238,7 +602,6 @@ app.post("/api/admin/followups", requireStaff, async (req, res) => {
     const followupDate = addDaysToDateStr(slot.date, days);
     const followupCode = `FU-${Math.floor(100 + Math.random() * 900)}`;
 
-    // Replace any prior follow-up scheduled for the same visit
     await pool.query("DELETE FROM followups WHERE source_slot_id = $1", [
       source_slot_id,
     ]);
@@ -386,22 +749,84 @@ app.patch("/api/admin/handoffs/:id", requireStaff, async (req, res) => {
   }
 });
 
-/* ---------- WhatsApp Bot Booking API (+2 Hour IST Lead-Time Buffer) ---------- */
+/* ---------- Localized Patient Bot REST APIs (+2h IST Lead-Time Buffer) ---------- */
+app.get("/api/bot/menu", (req, res) => {
+  const lang = (req.query.lang || "en").toLowerCase();
+  const t = getT(lang);
+  res.json({
+    lang,
+    langName: t.langName,
+    hospitalName: t.hospitalName,
+    welcome: t.welcome,
+    openMenuBtn: t.openMenuBtn,
+    sectionServices: t.sectionServices,
+    items: [
+      { id: "book", title: t.menuBookTitle, description: t.menuBookDesc },
+      {
+        id: "appointments",
+        title: t.menuApptTitle,
+        description: t.menuApptDesc,
+      },
+      { id: "faq", title: t.menuFaqTitle, description: t.menuFaqDesc },
+      {
+        id: "handoff",
+        title: t.menuHandoffTitle,
+        description: t.menuHandoffDesc,
+      },
+      { id: "language", title: t.menuLangTitle, description: t.menuLangDesc },
+    ],
+  });
+});
+
 app.get("/api/bot/doctors", async (req, res) => {
   try {
+    const lang = (req.query.lang || "en").toLowerCase();
     const { rows } = await pool.query(
       "SELECT * FROM doctors ORDER BY doctor_id ASC",
     );
-    res.json({ doctors: rows });
+    const doctors = rows.map((doc) => ({
+      ...doc,
+      localized_department: localizeSpecialty(lang, doc.department),
+    }));
+    res.json({ doctors });
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch doctors." });
   }
 });
 
+app.get("/api/bot/faqs", (req, res) => {
+  const lang = (req.query.lang || "en").toLowerCase();
+  const t = getT(lang);
+  const faqs = [1, 2, 3, 4].map((id) => localizeFaq(lang, { id }));
+  res.json({
+    header: t.faqHeader,
+    body: t.faqBody,
+    viewFaqsBtn: t.viewFaqsBtn,
+    section: t.faqSection,
+    faqs,
+  });
+});
+
 app.get("/api/bot/dates/:doctorId", async (req, res) => {
   try {
+    const lang = (req.query.lang || "en").toLowerCase();
+    const t = getT(lang);
+    const { rows: docRows } = await pool.query(
+      "SELECT * FROM doctors WHERE doctor_id = $1",
+      [req.params.doctorId],
+    );
+    const doc = docRows[0];
     const dates = await getBookableDatesForDoctor(req.params.doctorId);
-    res.json({ ist: getISTNow(), dates });
+
+    res.json({
+      ist: getISTNow(),
+      dates,
+      prompt: doc
+        ? dates.length
+          ? t.selectDateBody(doc.fee)
+          : t.noSlotsDoc(doc.name, localizeSpecialty(lang, doc.department))
+        : t.noDocs,
+    });
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch available dates." });
   }
@@ -409,11 +834,24 @@ app.get("/api/bot/dates/:doctorId", async (req, res) => {
 
 app.get("/api/bot/slots/:doctorId/:date", async (req, res) => {
   try {
+    const lang = (req.query.lang || "en").toLowerCase();
+    const t = getT(lang);
+    const { rows: docRows } = await pool.query(
+      "SELECT * FROM doctors WHERE doctor_id = $1",
+      [req.params.doctorId],
+    );
+    const doc = docRows[0];
     const slots = await getBookableSlotsForDoctorAndDate(
       req.params.doctorId,
       req.params.date,
     );
-    res.json({ ist: getISTNow(), slots });
+
+    res.json({
+      ist: getISTNow(),
+      header: t.slotsOnHeader(req.params.date),
+      prompt: doc ? t.chooseSlotBody(doc.name) : "",
+      slots,
+    });
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch available slots." });
   }
@@ -421,8 +859,14 @@ app.get("/api/bot/slots/:doctorId/:date", async (req, res) => {
 
 app.post("/api/bot/book", async (req, res) => {
   try {
-    const { slot_id, patient_name, patient_age, patient_phone } =
-      req.body || {};
+    const {
+      slot_id,
+      patient_name,
+      patient_age,
+      patient_phone,
+      lang = "en",
+    } = req.body || {};
+    const t = getT(lang);
     if (!slot_id || !patient_name || !patient_phone) {
       return res
         .status(400)
@@ -439,10 +883,121 @@ app.post("/api/bot/book", async (req, res) => {
     if (!result.ok) {
       return res.status(409).json(result);
     }
-    res.json(result);
+
+    const { rows: docRows } = await pool.query(
+      "SELECT * FROM doctors WHERE doctor_id = $1",
+      [result.slot.doctor_id],
+    );
+    const doc = docRows[0] || { name: "Doctor", department: "" };
+    const message = t.bookingConfirmed(
+      result.slot.appointment_id,
+      result.slot.patient_name,
+      result.slot.patient_age || "-",
+      doc.name,
+      localizeSpecialty(lang, doc.department),
+      result.slot.date,
+      result.slot.time,
+      result.slot.slot_id,
+    );
+
+    res.json({ ...result, message });
   } catch (err) {
     console.error("POST /api/bot/book error:", err);
     res.status(500).json({ error: "Booking failed." });
+  }
+});
+
+app.get("/api/bot/appointments/:phone", async (req, res) => {
+  try {
+    const lang = (req.query.lang || "en").toLowerCase();
+    const t = getT(lang);
+    const { rows } = await pool.query(
+      `SELECT s.*, d.name AS doctor_name, d.department
+       FROM slots s
+       JOIN doctors d ON d.doctor_id = s.doctor_id
+       WHERE s.patient_phone = $1 AND s.status = 'Booked'
+       ORDER BY s.date ASC, s.time ASC`,
+      [req.params.phone],
+    );
+    const appointments = rows.map((r) => ({
+      ...r,
+      localized_department: localizeSpecialty(lang, r.department),
+    }));
+    res.json({
+      appointments,
+      message: appointments.length ? t.myApptsHeader : t.noAppts,
+    });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch patient appointments." });
+  }
+});
+
+app.post("/api/bot/appointments/:appointmentId/cancel", async (req, res) => {
+  try {
+    const { appointmentId } = req.params;
+    const { lang = "en", reschedule = false } = req.body || {};
+    const t = getT(lang);
+
+    const { rows: existing } = await pool.query(
+      `SELECT s.*, d.name AS doctor_name, d.department
+       FROM slots s
+       JOIN doctors d ON d.doctor_id = s.doctor_id
+       WHERE s.appointment_id = $1 AND s.status = 'Booked'`,
+      [appointmentId],
+    );
+    const appt = existing[0];
+    if (!appt) {
+      return res.status(404).json({ ok: false, message: t.apptNotFound });
+    }
+
+    await pool.query(
+      `UPDATE slots
+       SET status = 'Free',
+           appointment_id = NULL,
+           patient_name = NULL,
+           patient_age = NULL,
+           patient_phone = NULL,
+           attendance_status = 'Pending'
+       WHERE slot_id = $1`,
+      [appt.slot_id],
+    );
+
+    const message = reschedule
+      ? t.rescheduleStarted(appointmentId, appt.doctor_name)
+      : t.apptCancelled(appointmentId, appt.doctor_name, appt.date, appt.time);
+
+    res.json({ ok: true, doctor_id: appt.doctor_id, message });
+  } catch (err) {
+    console.error("POST /api/bot/appointments/cancel error:", err);
+    res.status(500).json({ error: "Failed to cancel appointment." });
+  }
+});
+
+app.post("/api/bot/handoff", async (req, res) => {
+  try {
+    const { phone, message, lang = "en" } = req.body || {};
+    const t = getT(lang);
+    if (!phone || !message) {
+      return res.status(400).json({ error: "phone and message are required." });
+    }
+
+    const ist = getISTNow();
+    const { rows } = await pool.query(
+      `INSERT INTO handoffs (phone, message, status, time)
+       VALUES ($1, $2, 'Open', $3)
+       RETURNING *`,
+      [phone, message, `${ist.timeStr} IST`],
+    );
+
+    res.json({
+      ok: true,
+      handoff: rows[0],
+      reply: t.handoffConnected,
+      resumeBotBtn: t.resumeBotBtn,
+    });
+  } catch (err) {
+    console.error("POST /api/bot/handoff error:", err);
+    res.status(500).json({ error: "Failed to create reception handoff." });
   }
 });
 
