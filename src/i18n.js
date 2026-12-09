@@ -39,15 +39,38 @@ const TRANSLATIONS = {
     errorGeneric:
       "⚠️ Sorry, something went wrong. Please type *MENU* to start again.",
 
+    chooseSpecialty: "Which *speciality* do you need?",
+    selectSpecialtyBtn: "Select Speciality",
+    specialtiesTitle: "Specialities",
+    menuRowTitle: "☰ More options",
+    menuRowDesc: "My bookings, reception desk",
+    chooseDoctorIn: (dept) => `Select a doctor in *${dept}*:`,
+    selectDoctorBtn: "Select Doctor",
+    moreTimes: "More times ▶",
+    moreTimesDesc: "Show later slots",
+    confirmBtn: "✅ Confirm",
+    cancelBtn: "❌ Cancel",
+    rescheduleBtn: "🔄 Reschedule",
+    cancelBookingBtn: "❌ Cancel booking",
+    menuBtn: "☰ Menu",
+    summary: (s) =>
+      `📝 *Please confirm your appointment*\n\n• *Speciality:* ${s.dept}\n• *Doctor:* ${s.doctor}\n• *Date:* ${s.date}\n• *Time:* ${s.time} IST\n• *Patient:* ${s.name} (${s.age}y)`,
+    bookingDeclined:
+      "Okay, no appointment was booked. Tap *Menu* or type *MENU* to start again.",
+    rescheduleAgain: "No problem — let's pick another date:",
+    myApptsPick: "Select a booking to view or change:",
+    apptDetails: (a) =>
+      `📋 *Appointment ${a.appointment_id}*\n\n• *Patient:* ${a.patient_name}\n• *Doctor:* ${a.doctor_name}\n• *Date:* ${a.date}\n• *Time:* ${a.time} IST`,
+
     chooseDoc: "Select a consultant for your visit:",
     noDocs: "No consultants are currently listed.",
     noDates:
-      "No free slots available for this doctor right now (slots require a +2 hr advance buffer). Please try another consultant.",
+      "No upcoming slots are available for this doctor right now. Please try another doctor.",
     noSlotsDoc: (name, dept) =>
       `No free slots are available for *${name}* (${dept}) right now. Please select another consultant.`,
     chooseDate: "Select an available OPD date:",
     selectDateBody: (fee) =>
-      `Consultation Fee: *₹${fee}*\nPlease choose an available OPD date (+2 hr IST advance buffer applied):`,
+      `Consultation Fee: *₹${fee}*\nPlease choose an available OPD date:`,
     noSlots: "No free slots remain on that date. Please choose another date.",
     slotsOnHeader: (date) => `OPD Slots · ${date}`,
     chooseSlotBody: (docName) =>
@@ -60,10 +83,9 @@ const TRANSLATIONS = {
       `✅ *OPD Appointment Confirmed*\n\n• *ID:* ${a.appointment_id}\n• *Patient:* ${a.patient_name} (${a.patient_age}y)\n• *Doctor:* ${a.doctor_name}\n• *Date:* ${a.date}\n• *Time:* ${a.time} IST\n\nPlease arrive 15 mins early at the reception desk.`,
     bookingConfirmed: (apptId, name, age, docName, dept, date, time, slotId) =>
       `✅ *OPD Appointment Confirmed*\n\n• *ID:* ${apptId}\n• *Patient:* ${name} (${age}y)\n• *Doctor:* ${docName} (${dept})\n• *Date:* ${date}\n• *Time:* ${time} IST (Slot ${slotId})\n\nPlease arrive 15 mins early at the reception desk.`,
-    slotTaken:
-      "⚠️ That slot was just booked or passed the +2 hr window. Please select another time.",
+    slotTaken: "⚠️ That slot was just taken. Please select another time.",
     leadTimeExpired:
-      "⚠️ Bookings require at least a 2-hour advance window in IST. Please select a later time slot.",
+      "⚠️ That time has just passed. Please select a later time slot.",
     duplicateTimeBooking:
       "⚠️ You already have an active OPD appointment at this exact date and time.",
     noBookings: "You have no active OPD bookings under this number.",
@@ -152,15 +174,38 @@ const TRANSLATIONS = {
     errorGeneric:
       "⚠️ क्षमा करें, कुछ गड़बड़ हो गई। फिर से शुरू करने के लिए *MENU* लिखें।",
 
+    chooseSpecialty: "आपको किस *विशेषज्ञता* के डॉक्टर चाहिए?",
+    selectSpecialtyBtn: "विशेषज्ञता चुनें",
+    specialtiesTitle: "विशेषज्ञता",
+    menuRowTitle: "☰ और विकल्प",
+    menuRowDesc: "मेरी बुकिंग, रिसेप्शन डेस्क",
+    chooseDoctorIn: (dept) => `*${dept}* में डॉक्टर चुनें:`,
+    selectDoctorBtn: "डॉक्टर चुनें",
+    moreTimes: "और समय ▶",
+    moreTimesDesc: "बाद के स्लॉट देखें",
+    confirmBtn: "✅ पुष्टि करें",
+    cancelBtn: "❌ रद्द करें",
+    rescheduleBtn: "🔄 समय बदलें",
+    cancelBookingBtn: "❌ बुकिंग रद्द करें",
+    menuBtn: "☰ मेनू",
+    summary: (s) =>
+      `📝 *कृपया अपॉइंटमेंट की पुष्टि करें*\n\n• *विशेषज्ञता:* ${s.dept}\n• *डॉक्टर:* ${s.doctor}\n• *तारीख:* ${s.date}\n• *समय:* ${s.time} IST\n• *मरीज़:* ${s.name} (${s.age} वर्ष)`,
+    bookingDeclined:
+      "ठीक है, कोई अपॉइंटमेंट बुक नहीं हुआ। फिर से शुरू करने के लिए *मेनू* दबाएँ या *MENU* लिखें।",
+    rescheduleAgain: "कोई बात नहीं — दूसरी तारीख चुनें:",
+    myApptsPick: "देखने या बदलने के लिए बुकिंग चुनें:",
+    apptDetails: (a) =>
+      `📋 *अपॉइंटमेंट ${a.appointment_id}*\n\n• *मरीज़:* ${a.patient_name}\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *समय:* ${a.time} IST`,
+
     chooseDoc: "परामर्श के लिए डॉक्टर चुनें:",
     noDocs: "अभी कोई डॉक्टर उपलब्ध नहीं हैं।",
     noDates:
-      "इस डॉक्टर के लिए अभी कोई स्लॉट उपलब्ध नहीं है (कम से कम 2 घंटे पहले बुकिंग आवश्यक है)। कृपया दूसरे डॉक्टर चुनें।",
+      "इस डॉक्टर के लिए अभी कोई स्लॉट उपलब्ध नहीं है। कृपया दूसरे डॉक्टर चुनें।",
     noSlotsDoc: (name, dept) =>
       `*${name}* (${dept}) के लिए अभी कोई स्लॉट उपलब्ध नहीं है। कृपया दूसरे डॉक्टर चुनें।`,
     chooseDate: "उपलब्ध OPD तारीख चुनें:",
     selectDateBody: (fee) =>
-      `परामर्श शुल्क: *₹${fee}*\nकृपया उपलब्ध OPD तारीख चुनें (वर्तमान IST समय से +2 घंटे बाद के स्लॉट):`,
+      `परामर्श शुल्क: *₹${fee}*\nकृपया उपलब्ध OPD तारीख चुनें:`,
     noSlots: "इस तारीख पर कोई स्लॉट शेष नहीं है। कृपया दूसरी तारीख चुनें।",
     slotsOnHeader: (date) => `OPD स्लॉट · ${date}`,
     chooseSlotBody: (docName) =>
@@ -173,10 +218,8 @@ const TRANSLATIONS = {
       `✅ *OPD अपॉइंटमेंट कन्फर्म हो गया*\n\n• *ID:* ${a.appointment_id}\n• *मरीज़:* ${a.patient_name} (${a.patient_age} वर्ष)\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *समय:* ${a.time} IST\n\nकृपया 15 मिनट पहले रिसेप्शन पर पहुंचें।`,
     bookingConfirmed: (apptId, name, age, docName, dept, date, time, slotId) =>
       `✅ *OPD अपॉइंटमेंट कन्फर्म हो गया*\n\n• *ID:* ${apptId}\n• *मरीज़:* ${name} (${age} वर्ष)\n• *डॉक्टर:* ${docName} (${dept})\n• *तारीख:* ${date}\n• *समय:* ${time} IST (स्लॉट ${slotId})\n\nकृपया 15 मिनट पहले रिसेप्शन पर पहुंचें।`,
-    slotTaken:
-      "⚠️ यह स्लॉट अभी बुक हो गया है या 2 घंटे की समय-सीमा निकल गई है। कृपया दूसरा समय चुनें।",
-    leadTimeExpired:
-      "⚠️ बुकिंग के लिए वर्तमान IST समय से कम से कम 2 घंटे बाद का स्लॉट आवश्यक है। कृपया बाद का समय चुनें।",
+    slotTaken: "⚠️ यह स्लॉट अभी बुक हो गया है। कृपया दूसरा समय चुनें।",
+    leadTimeExpired: "⚠️ यह समय अभी निकल चुका है। कृपया बाद का समय चुनें।",
     duplicateTimeBooking:
       "⚠️ इस तारीख और समय पर आपकी पहले से एक सक्रिय OPD बुकिंग मौजूद है।",
     noBookings: "इस नंबर पर आपकी कोई सक्रिय OPD बुकिंग नहीं है।",
@@ -202,8 +245,8 @@ const TRANSLATIONS = {
     faqSection: "सामान्य प्रश्न",
     specialties: {
       "General Physician": "जनरल फिजिशियन",
-      Cardiologist: "हृदय रोग विशेषज्ञ (Cardiologist)",
-      Dentist: "दंत चिकित्सक (Dentist)",
+      Cardiologist: "हृदय रोग विशेषज्ञ",
+      Dentist: "दंत चिकित्सक",
     },
     faqs: {
       1: {
@@ -264,15 +307,38 @@ const TRANSLATIONS = {
     errorGeneric:
       "⚠️ क्षमस्व, काहीतरी चूक झाली. पुन्हा सुरू करण्यासाठी *MENU* टाइप करा.",
 
+    chooseSpecialty: "तुम्हाला कोणत्या *विशेषज्ञतेचे* डॉक्टर हवे आहेत?",
+    selectSpecialtyBtn: "विशेषज्ञता निवडा",
+    specialtiesTitle: "विशेषज्ञता",
+    menuRowTitle: "☰ आणखी पर्याय",
+    menuRowDesc: "माझे बुकिंग, रिसेप्शन डेस्क",
+    chooseDoctorIn: (dept) => `*${dept}* मधील डॉक्टर निवडा:`,
+    selectDoctorBtn: "डॉक्टर निवडा",
+    moreTimes: "आणखी वेळा ▶",
+    moreTimesDesc: "नंतरचे स्लॉट पहा",
+    confirmBtn: "✅ निश्चित करा",
+    cancelBtn: "❌ रद्द करा",
+    rescheduleBtn: "🔄 वेळ बदला",
+    cancelBookingBtn: "❌ बुकिंग रद्द करा",
+    menuBtn: "☰ मेनू",
+    summary: (s) =>
+      `📝 *कृपया अपॉइंटमेंट निश्चित करा*\n\n• *विशेषज्ञता:* ${s.dept}\n• *डॉक्टर:* ${s.doctor}\n• *तारीख:* ${s.date}\n• *वेळ:* ${s.time} IST\n• *रुग्ण:* ${s.name} (${s.age} वर्षे)`,
+    bookingDeclined:
+      "ठीक आहे, कोणतीही अपॉइंटमेंट बुक झाली नाही. पुन्हा सुरू करण्यासाठी *मेनू* दाबा किंवा *MENU* टाइप करा.",
+    rescheduleAgain: "काही हरकत नाही — दुसरी तारीख निवडा:",
+    myApptsPick: "पाहण्यासाठी किंवा बदलण्यासाठी बुकिंग निवडा:",
+    apptDetails: (a) =>
+      `📋 *अपॉइंटमेंट ${a.appointment_id}*\n\n• *रुग्ण:* ${a.patient_name}\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *वेळ:* ${a.time} IST`,
+
     chooseDoc: "तपासणीसाठी डॉक्टर निवडा:",
     noDocs: "सध्या कोणतेही डॉक्टर उपलब्ध नाहीत.",
     noDates:
-      "या डॉक्टरांसाठी सध्या स्लॉट उपलब्ध नाहीत (किमान २ तास आधी बुकिंग आवश्यक आहे). कृपया दुसरे डॉक्टर निवडा.",
+      "या डॉक्टरांसाठी सध्या स्लॉट उपलब्ध नाहीत. कृपया दुसरे डॉक्टर निवडा.",
     noSlotsDoc: (name, dept) =>
       `*${name}* (${dept}) यांच्यासाठी सध्या स्लॉट उपलब्ध नाहीत. कृपया दुसरे डॉक्टर निवडा.`,
     chooseDate: "उपलब्ध OPD तारीख निवडा:",
     selectDateBody: (fee) =>
-      `तपासणी शुल्क: *₹${fee}*\nकृपया उपलब्ध OPD तारीख निवडा (सध्याच्या IST वेळेपासून +२ तास पुढील स्लॉट):`,
+      `तपासणी शुल्क: *₹${fee}*\nकृपया उपलब्ध OPD तारीख निवडा:`,
     noSlots: "या तारखेला कोणतेही स्लॉट शिल्लक नाहीत. कृपया दुसरी तारीख निवडा.",
     slotsOnHeader: (date) => `OPD स्लॉट · ${date}`,
     chooseSlotBody: (docName) =>
@@ -285,10 +351,8 @@ const TRANSLATIONS = {
       `✅ *OPD अपॉइंटमेंट निश्चित झाली*\n\n• *ID:* ${a.appointment_id}\n• *रुग्ण:* ${a.patient_name} (${a.patient_age} वर्षे)\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *वेळ:* ${a.time} IST\n\nकृपया १५ मिनिटे आधी रिसेप्शनवर यावे.`,
     bookingConfirmed: (apptId, name, age, docName, dept, date, time, slotId) =>
       `✅ *OPD अपॉइंटमेंट निश्चित झाली*\n\n• *ID:* ${apptId}\n• *रुग्ण:* ${name} (${age} वर्षे)\n• *डॉक्टर:* ${docName} (${dept})\n• *तारीख:* ${date}\n• *वेळ:* ${time} IST (स्लॉट ${slotId})\n\nकृपया १५ मिनिटे आधी रिसेप्शनवर यावे.`,
-    slotTaken:
-      "⚠️ हा स्लॉट आत्ताच बुक झाला आहे किंवा २ तासांची मर्यादा संपली आहे. कृपया दुसरी वेळ निवडा.",
-    leadTimeExpired:
-      "⚠️ बुकिंगसाठी सध्याच्या IST वेळेपेक्षा किमान २ तास पुढचा स्लॉट आवश्यक आहे. कृपया नंतरची वेळ निवडा.",
+    slotTaken: "⚠️ हा स्लॉट आत्ताच बुक झाला आहे. कृपया दुसरी वेळ निवडा.",
+    leadTimeExpired: "⚠️ ही वेळ आत्ताच निघून गेली आहे. कृपया नंतरची वेळ निवडा.",
     duplicateTimeBooking:
       "⚠️ या तारखेला आणि वेळी तुमचे आधीच एक सक्रिय OPD बुकिंग आहे.",
     noBookings: "या नंबरवर तुमचे कोणतेही सक्रिय OPD बुकिंग नाही.",
@@ -313,8 +377,8 @@ const TRANSLATIONS = {
     faqSection: "नेहमीचे प्रश्न",
     specialties: {
       "General Physician": "जनरल फिजिशियन",
-      Cardiologist: "हृदयरोग तज्ञ (Cardiologist)",
-      Dentist: "दंतवैद्य (Dentist)",
+      Cardiologist: "हृदयरोग तज्ञ",
+      Dentist: "दंतवैद्य",
     },
     faqs: {
       1: {
@@ -374,15 +438,38 @@ const TRANSLATIONS = {
     slotRowDesc: "૨૦ મિનિટ તપાસ",
     errorGeneric: "⚠️ માફ કરશો, કંઈક ભૂલ થઈ. ફરી શરૂ કરવા માટે *MENU* લખો.",
 
+    chooseSpecialty: "તમને કયા *વિશેષતાના* ડૉક્ટર જોઈએ છે?",
+    selectSpecialtyBtn: "વિશેષતા પસંદ કરો",
+    specialtiesTitle: "વિશેષતા",
+    menuRowTitle: "☰ વધુ વિકલ્પો",
+    menuRowDesc: "મારું બુકિંગ, રિસેપ્શન ડેસ્ક",
+    chooseDoctorIn: (dept) => `*${dept}* માં ડૉક્ટર પસંદ કરો:`,
+    selectDoctorBtn: "ડૉક્ટર પસંદ કરો",
+    moreTimes: "વધુ સમય ▶",
+    moreTimesDesc: "પછીના સ્લોટ જુઓ",
+    confirmBtn: "✅ કન્ફર્મ કરો",
+    cancelBtn: "❌ રદ કરો",
+    rescheduleBtn: "🔄 સમય બદલો",
+    cancelBookingBtn: "❌ બુકિંગ રદ કરો",
+    menuBtn: "☰ મેનુ",
+    summary: (s) =>
+      `📝 *કૃપા કરીને એપોઇન્ટમેન્ટ કન્ફર્મ કરો*\n\n• *વિશેષતા:* ${s.dept}\n• *ડૉક્ટર:* ${s.doctor}\n• *તારીખ:* ${s.date}\n• *સમય:* ${s.time} IST\n• *દર્દી:* ${s.name} (${s.age} વર્ષ)`,
+    bookingDeclined:
+      "ઠીક છે, કોઈ એપોઇન્ટમેન્ટ બુક થઈ નથી. ફરી શરૂ કરવા *મેનુ* દબાવો અથવા *MENU* લખો.",
+    rescheduleAgain: "કોઈ વાંધો નથી — બીજી તારીખ પસંદ કરો:",
+    myApptsPick: "જોવા અથવા બદલવા માટે બુકિંગ પસંદ કરો:",
+    apptDetails: (a) =>
+      `📋 *એપોઇન્ટમેન્ટ ${a.appointment_id}*\n\n• *દર્દી:* ${a.patient_name}\n• *ડૉક્ટર:* ${a.doctor_name}\n• *તારીખ:* ${a.date}\n• *સમય:* ${a.time} IST`,
+
     chooseDoc: "તપાસ માટે ડૉક્ટર પસંદ કરો:",
     noDocs: "હાલમાં કોઈ ડૉક્ટર ઉપલબ્ધ નથી.",
     noDates:
-      "આ ડૉક્ટર માટે હાલમાં કોઈ સ્લોટ ઉપલબ્ધ નથી (ઓછામાં ઓછા ૨ કલાક પહેલાં બુકિંગ જરૂરી છે). કૃપા કરીને બીજા ડૉક્ટર પસંદ કરો.",
+      "આ ડૉક્ટર માટે હાલમાં કોઈ સ્લોટ ઉપલબ્ધ નથી. કૃપા કરીને બીજા ડૉક્ટર પસંદ કરો.",
     noSlotsDoc: (name, dept) =>
       `*${name}* (${dept}) માટે હાલમાં કોઈ સ્લોટ ઉપલબ્ધ નથી. કૃપા કરીને બીજા ડૉક્ટર પસંદ કરો.`,
     chooseDate: "ઉપલબ્ધ OPD તારીખ પસંદ કરો:",
     selectDateBody: (fee) =>
-      `તપાસ ફી: *₹${fee}*\nકૃપા કરીને ઉપલબ્ધ OPD તારીખ પસંદ કરો (વર્તમાન IST સમયથી +૨ કલાક પછીના સ્લોટ):`,
+      `તપાસ ફી: *₹${fee}*\nકૃપા કરીને ઉપલબ્ધ OPD તારીખ પસંદ કરો:`,
     noSlots: "આ તારીખે કોઈ સ્લોટ બાકી નથી. કૃપા કરીને બીજી તારીખ પસંદ કરો.",
     slotsOnHeader: (date) => `OPD સ્લોટ · ${date}`,
     chooseSlotBody: (docName) =>
@@ -396,9 +483,9 @@ const TRANSLATIONS = {
     bookingConfirmed: (apptId, name, age, docName, dept, date, time, slotId) =>
       `✅ *OPD એપોઇન્ટમેન્ટ કન્ફર્મ થઈ ગઈ છે*\n\n• *ID:* ${apptId}\n• *દર્દી:* ${name} (${age} વર્ષ)\n• *ડૉક્ટર:* ${docName} (${dept})\n• *તારીખ:* ${date}\n• *સમય:* ${time} IST (સ્લોટ ${slotId})\n\nકૃપા કરીને ૧૫ મિનિટ વહેલા રિસેપ્શન પર પહોંચશો.`,
     slotTaken:
-      "⚠️ આ સ્લોટ હમણાં જ બુક થઈ ગયો છે અથવા ૨ કલાકની સમયમર્યાદા પૂરી થઈ ગઈ છે. કૃપા કરીને બીજો સમય પસંદ કરો.",
+      "⚠️ આ સ્લોટ હમણાં જ બુક થઈ ગયો છે. કૃપા કરીને બીજો સમય પસંદ કરો.",
     leadTimeExpired:
-      "⚠️ બુકિંગ માટે વર્તમાન IST સમય કરતાં ઓછામાં ઓછા ૨ કલાક પછીનો સ્લોટ જરૂરી છે. કૃપા કરીને પછીનો સમય પસંદ કરો.",
+      "⚠️ આ સમય હમણાં જ વીતી ગયો છે. કૃપા કરીને પછીનો સમય પસંદ કરો.",
     duplicateTimeBooking:
       "⚠️ આ તારીખ અને સમયે તમારું પહેલેથી જ એક સક્રિય OPD બુકિંગ છે.",
     noBookings: "આ નંબર પર તમારું કોઈ સક્રિય OPD બુકિંગ નથી.",
@@ -424,8 +511,8 @@ const TRANSLATIONS = {
     faqSection: "સામાન્ય પ્રશ્નો",
     specialties: {
       "General Physician": "જનરલ ફિઝિશિયન",
-      Cardiologist: "હૃદય રોગ નિષ્ણાત (Cardiologist)",
-      Dentist: "દાંતના ડૉક્ટર (Dentist)",
+      Cardiologist: "હૃદય રોગ નિષ્ણાત",
+      Dentist: "દાંતના ડૉક્ટર",
     },
     faqs: {
       1: {

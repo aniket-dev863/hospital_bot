@@ -1,4 +1,5 @@
 require("dotenv").config();
+const crypto = require("crypto");
 const express = require("express");
 const path = require("path");
 const {
@@ -8,6 +9,7 @@ const {
   getISTNow,
   addDaysToDateStr,
   ensureRollingSlots,
+  isSlotBookableNow,
   getBookableDatesForDoctor,
   getBookableSlotsForDoctorAndDate,
   bookSlotForPatient,
@@ -17,10 +19,18 @@ const {
   getT,
   localizeSpecialty,
   localizeFaq,
+  formatDateLabel,
 } = require("./i18n");
 
 const app = express();
-app.use(express.json());
+// Keep the raw body so the Meta webhook signature can be verified (optional, see META_APP_SECRET)
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      req.rawBody = buf;
+    },
+  }),
+);
 app.use(express.static(path.join(__dirname, "..", "public")));
 
 app.get(["/", "/admin"], (req, res) => {
@@ -32,27 +42,39 @@ const RECEPTION_KEY = process.env.RECEPTION_KEY || "reception123";
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN || "citycare_verify_token";
 const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN || "";
 const PHONE_NUMBER_ID = process.env.PHONE_NUMBER_ID || "";
+const GRAPH_VERSION = process.env.GRAPH_VERSION || "v20.0";
+const META_APP_SECRET = process.env.META_APP_SECRET || ""; // optional for demo
 
+/* ---------- In-memory chat state (demo) ---------- */
 const userLangs = new Map();
 const sessions = new Map();
+const SESSION_TTL_MS = 30 * 60 * 1000;
+
+function getSession(from) {
+  const s = sessions.get(from);
+  if (!s) return {};
+  if (Date.now() - s._ts > SESSION_TTL_MS) {
+    sessions.delete(from);
+    return {};
+  }
+  return s;
+}
+function setSession(from, data) {
+  sessions.set(from, { ...data, _ts: Date.now() });
+}
 
 /* ---------- Meta WhatsApp Cloud API Sender ---------- */
 async function sendWhatsApp(to, payload) {
   if (!WHATSAPP_TOKEN || !PHONE_NUMBER_ID) {
     console.warn(
       "[WhatsApp NOT SENT - Missing WHATSAPP_TOKEN or PHONE_NUMBER_ID in .env]",
-      {
-        to,
-        hasToken: Boolean(WHATSAPP_TOKEN),
-        hasPhoneId: Boolean(PHONE_NUMBER_ID),
-      },
       JSON.stringify(payload),
     );
     return;
   }
   const cleanTo = String(to).replace(/\D/g, "");
   const res = await fetch(
-    `https://graph.facebook.com/v20.0/${PHONE_NUMBER_ID}/messages`,
+    `https://graph.facebook.com/${GRAPH_VERSION}/${PHONE_NUMBER_ID}/messages`,
     {
       method: "POST",
       headers: {
@@ -64,95 +86,622 @@ async function sendWhatsApp(to, payload) {
         to: cleanTo,
         ...payload,
       }),
+      signal: AbortSignal.timeout(10000),
     },
   );
   const responseText = await res.text();
   if (!res.ok) {
     console.error("❌ WhatsApp Graph API error:", res.status, responseText);
-  } else {
-    console.log("✅ WhatsApp reply sent to", cleanTo, responseText);
   }
 }
 
-async function sendText(to, body) {
-  return sendWhatsApp(to, { type: "text", text: { body } });
-}
+const sendText = (to, body) =>
+  sendWhatsApp(to, { type: "text", text: { body } });
 
-async function sendLanguageMenu(to) {
-  return sendWhatsApp(to, {
+const sendButtons = (to, body, buttons) =>
+  sendWhatsApp(to, {
+    type: "interactive",
+    interactive: {
+      type: "button",
+      body: { text: body },
+      action: {
+        buttons: buttons.map(([id, title]) => ({
+          type: "reply",
+          reply: { id, title: String(title).slice(0, 20) },
+        })),
+      },
+    },
+  });
+
+const sendList = (to, { body, button, title, rows }) =>
+  sendWhatsApp(to, {
     type: "interactive",
     interactive: {
       type: "list",
-      body: {
-        text: "Welcome to *CityCare Hospital* 🏥\nPlease choose your preferred language:\n\nभाषा चुनें · भाषा निवडा · ભાષા પસંદ કરો",
-      },
+      body: { text: body },
       action: {
-        button: "Select Language",
+        button: String(button).slice(0, 20),
         sections: [
           {
-            title: "Languages",
-            rows: [
-              {
-                id: "LANG_en",
-                title: "English",
-                description: "Continue in English",
-              },
-              {
-                id: "LANG_hi",
-                title: "हिन्दी (Hindi)",
-                description: "हिन्दी में आगे बढ़ें",
-              },
-              {
-                id: "LANG_mr",
-                title: "मराठी (Marathi)",
-                description: "मराठीत पुढे जा",
-              },
-              {
-                id: "LANG_gu",
-                title: "ગુજરાતી (Gujarati)",
-                description: "ગુજરાતીમાં આગળ વધો",
-              },
-            ],
+            title: String(title).slice(0, 24),
+            rows: rows.slice(0, 10).map((r) => ({
+              id: r.id,
+              title: String(r.title).slice(0, 24),
+              ...(r.description
+                ? { description: String(r.description).slice(0, 72) }
+                : {}),
+            })),
           },
         ],
       },
     },
+  });
+
+/* ---------- Conversation screens ---------- */
+async function sendLanguageMenu(to) {
+  return sendList(to, {
+    body: "Welcome to *CityCare Hospital* 🏥\nPlease choose your preferred language:\n\nभाषा चुनें · भाषा निवडा · ભાષા પસંદ કરો",
+    button: "Select Language",
+    title: "Languages",
+    rows: [
+      { id: "LANG_en", title: "English", description: "Continue in English" },
+      {
+        id: "LANG_hi",
+        title: "हिन्दी (Hindi)",
+        description: "हिन्दी में आगे बढ़ें",
+      },
+      {
+        id: "LANG_mr",
+        title: "मराठी (Marathi)",
+        description: "मराठीत पुढे जा",
+      },
+      {
+        id: "LANG_gu",
+        title: "ગુજરાતી (Gujarati)",
+        description: "ગુજરાતીમાં આગળ વધો",
+      },
+    ],
   });
 }
 
 async function sendMainMenu(to, lang) {
   const t = getT(lang);
-  return sendWhatsApp(to, {
-    type: "interactive",
-    interactive: {
-      type: "button",
-      body: { text: t.welcome },
-      action: {
-        buttons: [
-          {
-            type: "reply",
-            reply: { id: "ACT_BOOK", title: t.bookBtn.slice(0, 20) },
-          },
-          {
-            type: "reply",
-            reply: { id: "ACT_MY_APPTS", title: t.myApptsBtn.slice(0, 20) },
-          },
-          {
-            type: "reply",
-            reply: { id: "ACT_DESK", title: t.deskBtn.slice(0, 20) },
-          },
-        ],
-      },
-    },
+  return sendButtons(to, t.welcome, [
+    ["ACT_BOOK", t.bookBtn],
+    ["ACT_MY_APPTS", t.myApptsBtn],
+    ["ACT_DESK", t.deskBtn],
+  ]);
+}
+
+// Step 2 of the flow: choose speciality
+async function sendSpecialtyList(from, lang) {
+  const t = getT(lang);
+  const { rows } = await pool.query(
+    "SELECT doctor_id, name, department FROM doctors ORDER BY department ASC, doctor_id ASC",
+  );
+  if (!rows.length) {
+    await sendText(from, t.noDocs);
+    return;
+  }
+  const byDept = new Map();
+  for (const d of rows) {
+    if (!byDept.has(d.department)) byDept.set(d.department, []);
+    byDept.get(d.department).push(d.name);
+  }
+  const specialtyRows = [...byDept.entries()]
+    .slice(0, 9)
+    .map(([dept, names]) => ({
+      id: `SPEC_${dept}`,
+      title: localizeSpecialty(lang, dept),
+      description: names.join(", "),
+    }));
+  specialtyRows.push({
+    id: "ACT_MENU",
+    title: t.menuRowTitle,
+    description: t.menuRowDesc,
+  });
+  setSession(from, { step: "SELECT_SPECIALTY" });
+  await sendList(from, {
+    body: t.chooseSpecialty,
+    button: t.selectSpecialtyBtn,
+    title: t.specialtiesTitle,
+    rows: specialtyRows,
   });
 }
 
-/* ---------- Meta WhatsApp Webhook Verification & Incoming Handler ---------- */
+async function sendDoctorList(from, lang, dept) {
+  const t = getT(lang);
+  const { rows } = await pool.query(
+    "SELECT * FROM doctors WHERE department = $1 ORDER BY doctor_id ASC",
+    [dept],
+  );
+  await sendList(from, {
+    body: t.chooseDoctorIn(localizeSpecialty(lang, dept)),
+    button: t.selectDoctorBtn,
+    title: t.consultantsTitle,
+    rows: rows.map((d) => ({
+      id: `DOC_${d.doctor_id}`,
+      title: d.name,
+      description: `₹${d.fee}`,
+    })),
+  });
+}
+
+// Step 3 of the flow: choose date
+async function sendDateList(from, lang, session) {
+  const t = getT(lang);
+  const dates = await getBookableDatesForDoctor(session.doctorId);
+  if (!dates.length) {
+    await sendText(from, t.noDates);
+    await sendSpecialtyList(from, lang);
+    return;
+  }
+  setSession(from, { ...session, step: "SELECT_DATE" });
+  const { rows: docRows } = await pool.query(
+    "SELECT fee FROM doctors WHERE doctor_id = $1",
+    [session.doctorId],
+  );
+  await sendList(from, {
+    body: docRows[0] ? t.selectDateBody(docRows[0].fee) : t.chooseDate,
+    button: t.selectDateBtn,
+    title: t.availableDatesTitle,
+    rows: dates.map((dt) => ({
+      id: `DATE_${dt}`,
+      title: formatDateLabel(lang, dt),
+      description: t.dateRowDesc,
+    })),
+  });
+}
+
+// Step 4: choose a time. Only slots that are still in the future (IST) are returned,
+// so a patient asking at 2:00 PM never sees slots before 2:00 PM.
+async function sendSlotList(from, lang, session, dateStr, offset = 0) {
+  const t = getT(lang);
+  const slots = await getBookableSlotsForDoctorAndDate(
+    session.doctorId,
+    dateStr,
+  );
+  if (!slots.length) {
+    await sendText(from, t.noSlots);
+    await sendDateList(from, lang, session);
+    return;
+  }
+  const PAGE = 9;
+  const paged = slots.length > 10;
+  const view = paged ? slots.slice(offset, offset + PAGE) : slots;
+  const rows = view.map((s) => ({
+    id: `SLOT_${s.slot_id}`,
+    title: `${s.time} IST`,
+    description: t.slotRowDesc,
+  }));
+  if (paged && offset + PAGE < slots.length) {
+    rows.push({
+      id: `MORE_${offset + PAGE}`,
+      title: t.moreTimes,
+      description: t.moreTimesDesc,
+    });
+  }
+  setSession(from, { ...session, step: "SELECT_SLOT", dateStr });
+  await sendList(from, {
+    body: t.chooseTime,
+    button: t.selectTimeBtn,
+    title: t.slotsSectionTitle(formatDateLabel(lang, dateStr)),
+    rows,
+  });
+}
+
+async function getSlotWithDoctor(slotId) {
+  const { rows } = await pool.query(
+    `SELECT s.*, d.name AS doctor_name, d.department
+     FROM slots s JOIN doctors d ON d.doctor_id = s.doctor_id
+     WHERE s.slot_id = $1`,
+    [slotId],
+  );
+  return rows[0];
+}
+
+// Final step: Confirm / Cancel / Reschedule
+async function sendSummary(from, lang, session) {
+  const t = getT(lang);
+  const slot = await getSlotWithDoctor(session.slotId);
+  if (!slot) {
+    await sendText(from, t.errorGeneric);
+    await sendMainMenu(from, lang);
+    return;
+  }
+  setSession(from, { ...session, step: "CONFIRM" });
+  await sendButtons(
+    from,
+    t.summary({
+      dept: localizeSpecialty(lang, slot.department),
+      doctor: slot.doctor_name,
+      date: slot.date,
+      time: slot.time,
+      name: session.patientName,
+      age: session.patientAge,
+    }),
+    [
+      ["CONFIRM_BOOK", t.confirmBtn],
+      ["DECLINE_BOOK", t.cancelBtn],
+      ["RESCHEDULE_BOOK", t.rescheduleBtn],
+    ],
+  );
+}
+
+async function getOwnBooking(appointmentId, phone) {
+  const { rows } = await pool.query(
+    `SELECT s.*, d.name AS doctor_name, d.department
+     FROM slots s JOIN doctors d ON d.doctor_id = s.doctor_id
+     WHERE s.appointment_id = $1 AND s.patient_phone = $2 AND s.status = 'Booked'`,
+    [appointmentId, phone],
+  );
+  return rows[0];
+}
+
+async function releaseSlot(slotId) {
+  await pool.query(
+    `UPDATE slots
+     SET status = 'Free', appointment_id = NULL, patient_name = NULL,
+         patient_age = NULL, patient_phone = NULL, attendance_status = 'Pending'
+     WHERE slot_id = $1`,
+    [slotId],
+  );
+  await pool.query("DELETE FROM followups WHERE source_slot_id = $1", [slotId]);
+}
+
+const toAsciiDigits = (s) =>
+  String(s)
+    .replace(/[०-९]/g, (d) => d.charCodeAt(0) - 0x0966)
+    .replace(/[૦-૯]/g, (d) => d.charCodeAt(0) - 0x0ae6);
+
+/* ---------- Incoming message handler ---------- */
+const GREETINGS = ["HI", "HELLO", "START", "MENU", "LANGUAGE", "भाषा", "ભાષા"];
+const LANGUAGE_WORDS = ["LANGUAGE", "भाषा", "ભાષા"];
+const TEXT_STEPS = ["ASK_NAME", "ASK_AGE", "DESK_MESSAGE"];
+
+async function handleMessage(msg) {
+  const from = msg.from;
+  const interactiveId =
+    msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id || "";
+  const textBody = (msg.text?.body || "").trim();
+  const upperText = textBody.toUpperCase();
+  console.log(
+    `📩 WhatsApp message from …${String(from).slice(-4)} type=${msg.type}`,
+  );
+
+  // 1) Language
+  if (interactiveId.startsWith("LANG_")) {
+    const chosen = interactiveId.replace("LANG_", "");
+    const validLang = Object.hasOwn(TRANSLATIONS, chosen) ? chosen : "en";
+    userLangs.set(from, validLang);
+    sessions.delete(from);
+    await sendText(from, getT(validLang).langChanged);
+    await sendSpecialtyList(from, validLang); // straight to speciality
+    return;
+  }
+
+  const session = getSession(from);
+  const inTextStep = TEXT_STEPS.includes(session.step);
+  if (
+    !interactiveId &&
+    GREETINGS.includes(upperText) &&
+    (!inTextStep || upperText === "MENU")
+  ) {
+    sessions.delete(from);
+    if (!userLangs.has(from) || LANGUAGE_WORDS.includes(upperText)) {
+      await sendLanguageMenu(from);
+    } else {
+      await sendMainMenu(from, userLangs.get(from));
+    }
+    return;
+  }
+
+  if (!userLangs.has(from)) {
+    await sendLanguageMenu(from);
+    return;
+  }
+  const lang = userLangs.get(from);
+  const t = getT(lang);
+
+  /* ----- Buttons & list selections ----- */
+  if (interactiveId) {
+    if (interactiveId === "ACT_MENU") {
+      sessions.delete(from);
+      return sendMainMenu(from, lang);
+    }
+    if (interactiveId === "ACT_BOOK") {
+      return sendSpecialtyList(from, lang);
+    }
+    if (interactiveId === "ACT_DESK") {
+      setSession(from, { step: "DESK_MESSAGE" });
+      return sendText(from, t.askDesk);
+    }
+
+    if (interactiveId === "ACT_MY_APPTS") {
+      const ist = getISTNow();
+      const { rows } = await pool.query(
+        `SELECT s.appointment_id, s.date, s.time, d.name AS doctor_name
+         FROM slots s JOIN doctors d ON d.doctor_id = s.doctor_id
+         WHERE s.patient_phone = $1 AND s.status = 'Booked' AND s.date >= $2
+         ORDER BY s.date ASC, s.time ASC LIMIT 10`,
+        [from, ist.dateStr],
+      );
+      if (!rows.length) return sendText(from, t.noBookings);
+      return sendList(from, {
+        body: t.myApptsPick,
+        button: t.myApptsBtn,
+        title: t.myApptsBtn,
+        rows: rows.map((b) => ({
+          id: `APPT_${b.appointment_id}`,
+          title: `${formatDateLabel(lang, b.date)} ${b.time}`,
+          description: `${b.doctor_name} · ${b.appointment_id}`,
+        })),
+      });
+    }
+
+    // Speciality chosen
+    if (interactiveId.startsWith("SPEC_")) {
+      const dept = interactiveId.slice(5);
+      const { rows: docs } = await pool.query(
+        "SELECT * FROM doctors WHERE department = $1 ORDER BY doctor_id ASC",
+        [dept],
+      );
+      if (!docs.length) return sendSpecialtyList(from, lang);
+      if (docs.length === 1) {
+        const s = { step: "SELECT_DATE", dept, doctorId: docs[0].doctor_id };
+        return sendDateList(from, lang, s);
+      }
+      setSession(from, { step: "SELECT_DOCTOR", dept });
+      return sendDoctorList(from, lang, dept);
+    }
+
+    // Doctor chosen (only when a speciality has several doctors)
+    if (interactiveId.startsWith("DOC_")) {
+      const doctorId = interactiveId.slice(4);
+      const { rows } = await pool.query(
+        "SELECT * FROM doctors WHERE doctor_id = $1",
+        [doctorId],
+      );
+      if (!rows[0]) return sendSpecialtyList(from, lang);
+      return sendDateList(from, lang, {
+        ...session,
+        dept: rows[0].department,
+        doctorId,
+      });
+    }
+
+    // Date chosen
+    if (interactiveId.startsWith("DATE_")) {
+      if (!session.doctorId) {
+        await sendText(from, t.errorGeneric);
+        return sendSpecialtyList(from, lang);
+      }
+      return sendSlotList(from, lang, session, interactiveId.slice(5), 0);
+    }
+
+    if (
+      interactiveId.startsWith("MORE_") &&
+      session.doctorId &&
+      session.dateStr
+    ) {
+      const offset = parseInt(interactiveId.slice(5), 10) || 0;
+      return sendSlotList(from, lang, session, session.dateStr, offset);
+    }
+
+    // Time chosen
+    if (interactiveId.startsWith("SLOT_")) {
+      const slotId = interactiveId.slice(5);
+      const slot = await getSlotWithDoctor(slotId);
+      if (!slot || slot.status !== "Free") {
+        await sendText(from, t.slotTaken);
+        return session.doctorId && session.dateStr
+          ? sendSlotList(from, lang, session, session.dateStr, 0)
+          : sendSpecialtyList(from, lang);
+      }
+      if (!isSlotBookableNow(slot.date, slot.time)) {
+        await sendText(from, t.leadTimeExpired); // "that time has just passed"
+        return session.doctorId && session.dateStr
+          ? sendSlotList(from, lang, session, session.dateStr, 0)
+          : sendSpecialtyList(from, lang);
+      }
+      const next = { ...session, slotId };
+      if (next.patientName && next.patientAge) {
+        return sendSummary(from, lang, next); // came from Reschedule: skip name & age
+      }
+      setSession(from, { ...next, step: "ASK_NAME" });
+      return sendText(from, t.askName);
+    }
+
+    // Final step: Confirm
+    if (interactiveId === "CONFIRM_BOOK") {
+      if (!session.slotId || !session.patientName || !session.patientAge) {
+        await sendText(from, t.errorGeneric);
+        return sendMainMenu(from, lang);
+      }
+      const booking = await bookSlotForPatient({
+        slotId: session.slotId,
+        patientName: session.patientName,
+        patientAge: session.patientAge,
+        patientPhone: from,
+      });
+      if (!booking.ok) {
+        if (booking.reason === "DUPLICATE_TIME_BOOKING") {
+          sessions.delete(from);
+          await sendText(from, t.duplicateTimeBooking);
+          return sendMainMenu(from, lang);
+        }
+        // slot taken or time passed -> pick another time, keep the patient's details
+        await sendText(
+          from,
+          booking.reason === "LEAD_TIME_EXPIRED"
+            ? t.leadTimeExpired
+            : t.slotTaken,
+        );
+        return sendDateList(from, lang, {
+          ...session,
+          slotId: undefined,
+          dateStr: undefined,
+        });
+      }
+      sessions.delete(from);
+      const { rows: docRows } = await pool.query(
+        "SELECT name FROM doctors WHERE doctor_id = $1",
+        [booking.slot.doctor_id],
+      );
+      return sendButtons(
+        from,
+        t.booked({
+          ...booking.slot,
+          doctor_name: docRows[0]?.name || "Consultant",
+        }),
+        [
+          [`ACT_RESCH_${booking.slot.appointment_id}`, t.rescheduleBtn],
+          [`ACT_CANCEL_${booking.slot.appointment_id}`, t.cancelBookingBtn],
+          ["ACT_MENU", t.menuBtn],
+        ],
+      );
+    }
+
+    // Final step: Cancel (nothing is booked)
+    if (interactiveId === "DECLINE_BOOK") {
+      sessions.delete(from);
+      await sendText(from, t.bookingDeclined);
+      return sendMainMenu(from, lang);
+    }
+
+    // Final step: Reschedule (pick another date/time, keep doctor + patient details)
+    if (interactiveId === "RESCHEDULE_BOOK") {
+      if (!session.doctorId) {
+        await sendText(from, t.errorGeneric);
+        return sendSpecialtyList(from, lang);
+      }
+      await sendText(from, t.rescheduleAgain);
+      return sendDateList(from, lang, {
+        ...session,
+        slotId: undefined,
+        dateStr: undefined,
+      });
+    }
+
+    // Manage an existing booking
+    if (interactiveId.startsWith("APPT_")) {
+      const appt = await getOwnBooking(interactiveId.slice(5), from);
+      if (!appt) return sendText(from, t.apptNotFound);
+      return sendButtons(
+        from,
+        t.apptDetails({ ...appt, doctor_name: appt.doctor_name }),
+        [
+          [`ACT_RESCH_${appt.appointment_id}`, t.rescheduleBtn],
+          [`ACT_CANCEL_${appt.appointment_id}`, t.cancelBookingBtn],
+          ["ACT_MENU", t.menuBtn],
+        ],
+      );
+    }
+
+    if (interactiveId.startsWith("ACT_CANCEL_")) {
+      const appt = await getOwnBooking(interactiveId.slice(11), from);
+      if (!appt) return sendText(from, t.apptNotFound);
+      await releaseSlot(appt.slot_id);
+      await sendText(
+        from,
+        t.apptCancelled(
+          appt.appointment_id,
+          appt.doctor_name,
+          appt.date,
+          appt.time,
+        ),
+      );
+      return sendMainMenu(from, lang);
+    }
+
+    if (interactiveId.startsWith("ACT_RESCH_")) {
+      const appt = await getOwnBooking(interactiveId.slice(10), from);
+      if (!appt) return sendText(from, t.apptNotFound);
+      await releaseSlot(appt.slot_id);
+      await sendText(
+        from,
+        t.rescheduleStarted(appt.appointment_id, appt.doctor_name),
+      );
+      return sendDateList(from, lang, {
+        dept: appt.department,
+        doctorId: appt.doctor_id,
+        patientName: appt.patient_name,
+        patientAge: appt.patient_age,
+      });
+    }
+  }
+
+  /* ----- Typed text steps ----- */
+  if (textBody) {
+    if (session.step === "ASK_NAME") {
+      const cleanName = textBody.replace(/\s+/g, " ").trim().slice(0, 100);
+      if (cleanName.length < 2) return sendText(from, t.askName);
+      setSession(from, { ...session, step: "ASK_AGE", patientName: cleanName });
+      return sendText(from, t.askAge);
+    }
+
+    if (session.step === "ASK_AGE") {
+      const age = parseInt(toAsciiDigits(textBody), 10);
+      if (isNaN(age) || age < 1 || age > 110)
+        return sendText(from, t.invalidAge);
+      return sendSummary(from, lang, { ...session, patientAge: age });
+    }
+
+    if (session.step === "DESK_MESSAGE") {
+      const ist = getISTNow();
+      await pool.query(
+        `INSERT INTO handoffs (phone, message, status, time) VALUES ($1, $2, 'Open', $3)`,
+        [from, textBody.slice(0, 1000), `${ist.timeStr} IST`],
+      );
+      sessions.delete(from);
+      await sendText(from, t.deskLogged);
+      return sendMainMenu(from, lang);
+    }
+  }
+
+  return sendMainMenu(from, lang);
+}
+
+/* ---------- Webhook plumbing ---------- */
+function validSignature(req) {
+  const got = Buffer.from(req.get("x-hub-signature-256") || "");
+  const want = Buffer.from(
+    "sha256=" +
+      crypto
+        .createHmac("sha256", META_APP_SECRET)
+        .update(req.rawBody || "")
+        .digest("hex"),
+  );
+  return got.length === want.length && crypto.timingSafeEqual(got, want);
+}
+
+const seenMessageIds = new Map();
+function isDuplicate(id) {
+  const now = Date.now();
+  for (const [k, ts] of seenMessageIds)
+    if (now - ts > 10 * 60 * 1000) seenMessageIds.delete(k);
+  if (!id) return false;
+  if (seenMessageIds.has(id)) return true;
+  seenMessageIds.set(id, now);
+  return false;
+}
+
+// One message at a time per patient, so quick double-taps cannot run in parallel
+const chatQueues = new Map();
+function enqueue(phone, fn) {
+  const prev = chatQueues.get(phone) || Promise.resolve();
+  const next = prev.catch(() => {}).then(fn);
+  chatQueues.set(phone, next);
+  next.finally(() => {
+    if (chatQueues.get(phone) === next) chatQueues.delete(phone);
+  });
+  return next;
+}
+
 app.get("/webhook", (req, res) => {
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
   const challenge = req.query["hub.challenge"];
-
   if (mode === "subscribe" && token === VERIFY_TOKEN) {
     console.log("WhatsApp webhook verified successfully.");
     return res.status(200).send(challenge);
@@ -160,14 +709,14 @@ app.get("/webhook", (req, res) => {
   return res.sendStatus(403);
 });
 
-app.post("/webhook", async (req, res) => {
-  try {
-    const entry = req.body?.entry?.[0];
-    const change = entry?.changes?.[0]?.value;
+app.post("/webhook", (req, res) => {
+  if (META_APP_SECRET && !validSignature(req)) return res.sendStatus(401);
+  res.sendStatus(200); // answer Meta immediately; process afterwards
 
-    // Log delivery/failure statuses from Meta (e.g., error 131030 recipient not allowed)
-    if (change?.statuses?.length) {
-      for (const st of change.statuses) {
+  for (const entry of req.body?.entry || []) {
+    for (const change of entry.changes || []) {
+      const value = change.value || {};
+      for (const st of value.statuses || []) {
         if (st.status === "failed") {
           console.error(
             "❌ WhatsApp delivery failed:",
@@ -175,266 +724,20 @@ app.post("/webhook", async (req, res) => {
           );
         }
       }
-      return res.sendStatus(200);
-    }
-
-    const msg = change?.messages?.[0];
-    if (!msg) return res.sendStatus(200);
-
-    const from = msg.from;
-    console.log("📩 Incoming WhatsApp message from", from, "type:", msg.type);
-    const interactiveId =
-      msg.interactive?.button_reply?.id ||
-      msg.interactive?.list_reply?.id ||
-      "";
-    const textBody = (msg.text?.body || "").trim();
-    const upperText = textBody.toUpperCase();
-
-    // Language switch or first-time greeting
-    if (interactiveId.startsWith("LANG_")) {
-      const chosen = interactiveId.replace("LANG_", "");
-      const validLang = TRANSLATIONS[chosen] ? chosen : "en";
-      userLangs.set(from, validLang);
-      sessions.delete(from);
-      const t = getT(validLang);
-      await sendText(from, t.langChanged);
-      await sendMainMenu(from, validLang);
-      return res.sendStatus(200);
-    }
-
-    if (
-      ["HI", "HELLO", "START", "MENU", "LANGUAGE", "भाषा", "ભાષા"].includes(
-        upperText,
-      )
-    ) {
-      sessions.delete(from);
-      if (
-        !userLangs.has(from) ||
-        ["LANGUAGE", "भाषा", "ભાષા"].includes(upperText)
-      ) {
-        await sendLanguageMenu(from);
-      } else {
-        await sendMainMenu(from, userLangs.get(from));
-      }
-      return res.sendStatus(200);
-    }
-
-    if (!userLangs.has(from)) {
-      await sendLanguageMenu(from);
-      return res.sendStatus(200);
-    }
-
-    const lang = userLangs.get(from);
-    const t = getT(lang);
-    const session = sessions.get(from) || {};
-
-    // Main Menu Actions
-    if (interactiveId === "ACT_BOOK") {
-      const { rows: doctors } = await pool.query(
-        "SELECT * FROM doctors ORDER BY doctor_id ASC",
-      );
-      sessions.set(from, { step: "SELECT_DOCTOR" });
-      await sendWhatsApp(from, {
-        type: "interactive",
-        interactive: {
-          type: "list",
-          body: { text: t.chooseDoc },
-          action: {
-            button: t.bookBtn.slice(0, 20),
-            sections: [
-              {
-                title: "OPD Consultants",
-                rows: doctors.map((d) => ({
-                  id: `DOC_${d.doctor_id}`,
-                  title: d.name.slice(0, 24),
-                  description:
-                    `${localizeSpecialty(lang, d.department)} · ₹${d.fee}`.slice(
-                      0,
-                      72,
-                    ),
-                })),
-              },
-            ],
-          },
-        },
-      });
-      return res.sendStatus(200);
-    }
-
-    if (interactiveId === "ACT_MY_APPTS") {
-      const ist = getISTNow();
-      const { rows } = await pool.query(
-        `SELECT s.appointment_id, s.patient_name, s.date, s.time, d.name AS doctor_name
-         FROM slots s
-         JOIN doctors d ON d.doctor_id = s.doctor_id
-         WHERE s.patient_phone = $1 AND s.status = 'Booked' AND s.date >= $2
-         ORDER BY s.date ASC, s.time ASC`,
-        [from, ist.dateStr],
-      );
-      await sendText(from, rows.length ? t.activeList(rows) : t.noBookings);
-      return res.sendStatus(200);
-    }
-
-    if (interactiveId === "ACT_DESK") {
-      sessions.set(from, { step: "DESK_MESSAGE" });
-      await sendText(from, t.askDesk);
-      return res.sendStatus(200);
-    }
-
-    // Step 1: Doctor Selected -> Show Available Dates (+2h IST buffer applied)
-    if (interactiveId.startsWith("DOC_")) {
-      const doctorId = interactiveId.replace("DOC_", "");
-      const dates = await getBookableDatesForDoctor(doctorId);
-      if (!dates.length) {
-        await sendText(from, t.noDates);
-        await sendMainMenu(from, lang);
-        return res.sendStatus(200);
-      }
-      sessions.set(from, { step: "SELECT_DATE", doctorId });
-      await sendWhatsApp(from, {
-        type: "interactive",
-        interactive: {
-          type: "list",
-          body: { text: t.chooseDate },
-          action: {
-            button: "Select Date",
-            sections: [
-              {
-                title: "Available Dates",
-                rows: dates.map((dt) => ({
-                  id: `DATE_${dt}`,
-                  title: dt,
-                  description: "OPD slots open (+2h buffer)",
-                })),
-              },
-            ],
-          },
-        },
-      });
-      return res.sendStatus(200);
-    }
-
-    // Step 2: Date Selected -> Show Available Time Slots (+2h IST buffer applied)
-    if (interactiveId.startsWith("DATE_") && session.doctorId) {
-      const dateStr = interactiveId.replace("DATE_", "");
-      const freeSlots = await getBookableSlotsForDoctorAndDate(
-        session.doctorId,
-        dateStr,
-      );
-      if (!freeSlots.length) {
-        await sendText(from, t.noSlots);
-        return res.sendStatus(200);
-      }
-      sessions.set(from, { ...session, step: "SELECT_SLOT", dateStr });
-      await sendWhatsApp(from, {
-        type: "interactive",
-        interactive: {
-          type: "list",
-          body: { text: t.chooseTime },
-          action: {
-            button: "Select Time",
-            sections: [
-              {
-                title: `${dateStr} Slots`,
-                rows: freeSlots.slice(0, 10).map((s) => ({
-                  id: `SLOT_${s.slot_id}`,
-                  title: `${s.time} IST`,
-                  description: `Slot ${s.slot_id}`,
-                })),
-              },
-            ],
-          },
-        },
-      });
-      return res.sendStatus(200);
-    }
-
-    // Step 3: Time Slot Selected -> Ask Patient Name
-    if (interactiveId.startsWith("SLOT_")) {
-      const slotId = interactiveId.replace("SLOT_", "");
-      sessions.set(from, { ...session, step: "ASK_NAME", slotId });
-      await sendText(from, t.askName);
-      return res.sendStatus(200);
-    }
-
-    // Text Steps: Name -> Age -> Confirm Booking, or Reception Escalation
-    if (textBody) {
-      if (session.step === "ASK_NAME") {
-        const cleanName = textBody.replace(/\s+/g, " ").trim();
-        if (cleanName.length < 2) {
-          await sendText(from, t.askName);
-          return res.sendStatus(200);
-        }
-        sessions.set(from, {
-          ...session,
-          step: "ASK_AGE",
-          patientName: cleanName,
+      for (const msg of value.messages || []) {
+        if (isDuplicate(msg.id)) continue;
+        enqueue(msg.from, () => handleMessage(msg)).catch(async (err) => {
+          console.error("handleMessage error:", err);
+          try {
+            sessions.delete(msg.from);
+            await sendText(
+              msg.from,
+              getT(userLangs.get(msg.from)).errorGeneric,
+            );
+          } catch (_) {}
         });
-        await sendText(from, t.askAge);
-        return res.sendStatus(200);
-      }
-
-      if (session.step === "ASK_AGE") {
-        const age = parseInt(textBody, 10);
-        if (isNaN(age) || age < 1 || age > 110) {
-          await sendText(from, t.invalidAge);
-          return res.sendStatus(200);
-        }
-        const safeName = (session.patientName || "").trim();
-        if (!safeName) {
-          sessions.set(from, { ...session, step: "ASK_NAME" });
-          await sendText(from, t.askName);
-          return res.sendStatus(200);
-        }
-        const booking = await bookSlotForPatient({
-          slotId: session.slotId,
-          patientName: safeName,
-          patientAge: age,
-          patientPhone: from,
-        });
-        sessions.delete(from);
-        if (!booking.ok) {
-          const reasonMsg =
-            booking.reason === "LEAD_TIME_EXPIRED"
-              ? t.leadTimeExpired
-              : booking.reason === "DUPLICATE_TIME_BOOKING"
-                ? t.duplicateTimeBooking
-                : t.slotTaken;
-          await sendText(from, reasonMsg);
-          await sendMainMenu(from, lang);
-          return res.sendStatus(200);
-        }
-        const { rows: docRows } = await pool.query(
-          "SELECT name FROM doctors WHERE doctor_id = $1",
-          [booking.slot.doctor_id],
-        );
-        await sendText(
-          from,
-          t.booked({
-            ...booking.slot,
-            doctor_name: docRows[0]?.name || "Consultant",
-          }),
-        );
-        return res.sendStatus(200);
-      }
-
-      if (session.step === "DESK_MESSAGE") {
-        const ist = getISTNow();
-        await pool.query(
-          `INSERT INTO handoffs (phone, message, status, time) VALUES ($1, $2, 'Open', $3)`,
-          [from, textBody, `${ist.timeStr} IST`],
-        );
-        sessions.delete(from);
-        await sendText(from, t.deskLogged);
-        return res.sendStatus(200);
       }
     }
-
-    await sendMainMenu(from, lang);
-    return res.sendStatus(200);
-  } catch (err) {
-    console.error("POST /webhook error:", err);
-    if (!res.headersSent) return res.sendStatus(200);
   }
 });
 
@@ -458,12 +761,10 @@ function requireStaff(req, res, next) {
 function requireAdmin(req, res, next) {
   const role = resolveRole(req);
   if (role !== "admin") {
-    return res
-      .status(403)
-      .json({
-        error:
-          "Admin password required to publish, edit, or remove future slots.",
-      });
+    return res.status(403).json({
+      error:
+        "Admin password required to publish, edit, or remove future slots.",
+    });
   }
   req.userRole = "admin";
   next();
@@ -821,7 +1122,7 @@ app.patch("/api/admin/handoffs/:id", requireStaff, async (req, res) => {
   }
 });
 
-/* ---------- Localized Patient Bot REST APIs (+2h IST Lead-Time Buffer) ---------- */
+/* ---------- Localized Patient Bot REST APIs ---------- */
 app.get("/api/bot/menu", (req, res) => {
   const lang = (req.query.lang || "en").toLowerCase();
   const t = getT(lang);
@@ -941,11 +1242,9 @@ app.post("/api/bot/book", async (req, res) => {
     const t = getT(lang);
     const cleanName = String(patient_name || "").trim();
     if (!slot_id || !cleanName || !patient_phone) {
-      return res
-        .status(400)
-        .json({
-          error: "slot_id, patient_name, and patient_phone are required.",
-        });
+      return res.status(400).json({
+        error: "slot_id, patient_name, and patient_phone are required.",
+      });
     }
     const result = await bookSlotForPatient({
       slotId: slot_id,
