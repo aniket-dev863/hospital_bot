@@ -42,6 +42,30 @@ function timeStrToMinutes(timeStr) {
 /* ---------- Schema Initialization & Non-Destructive Migrations ---------- */
 async function initDb() {
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      migration_id VARCHAR(80) PRIMARY KEY,
+      applied_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+
+  // One-time wipe of legacy pre-update tables; skipped on all future server restarts
+  const { rows: migRows } = await pool.query(
+    `SELECT 1 FROM schema_migrations WHERE migration_id = 'v2_clean_slate_wipe'`,
+  );
+
+  if (migRows.length === 0) {
+    console.log(
+      "Running one-time clean-slate wipe of legacy pre-update tables...",
+    );
+    await wipeAndReinitializeFresh(false);
+    await pool.query(
+      `INSERT INTO schema_migrations (migration_id) VALUES ('v2_clean_slate_wipe')`,
+    );
+    return;
+  }
+
+  // Normal startup on all subsequent restarts: preserve all bookings & follow-ups
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS doctors (
       doctor_id VARCHAR(20) PRIMARY KEY,
       name VARCHAR(120) NOT NULL,
@@ -92,7 +116,7 @@ async function initDb() {
     );
   `);
 
-  // Non-destructive column migrations for pre-existing Neon PostgreSQL tables
+  // Non-destructive column migrations
   await pool.query(`
     ALTER TABLE doctors ADD COLUMN IF NOT EXISTS languages VARCHAR(80) DEFAULT 'EN, HI';
     ALTER TABLE doctors ADD COLUMN IF NOT EXISTS days VARCHAR(60) DEFAULT 'Mon–Sat';
@@ -114,6 +138,118 @@ async function initDb() {
 
   await ensureDefaultDoctors();
   await ensureRollingSlots();
+}
+
+/* ---------- Complete Wipe & Clean Slate Initialization ---------- */
+async function wipeAndReinitializeFresh(includeSampleDemo = false) {
+  await pool.query(`
+    DROP TABLE IF EXISTS followups CASCADE;
+    DROP TABLE IF EXISTS handoffs CASCADE;
+    DROP TABLE IF EXISTS slots CASCADE;
+    DROP TABLE IF EXISTS doctors CASCADE;
+  `);
+
+  await pool.query(`
+    CREATE TABLE doctors (
+      doctor_id VARCHAR(20) PRIMARY KEY,
+      name VARCHAR(120) NOT NULL,
+      department VARCHAR(80) NOT NULL,
+      fee INT NOT NULL DEFAULT 500,
+      languages VARCHAR(80) DEFAULT 'EN, HI',
+      days VARCHAR(60) DEFAULT 'Mon–Sat'
+    );
+
+    CREATE TABLE slots (
+      slot_id VARCHAR(20) PRIMARY KEY,
+      doctor_id VARCHAR(20) NOT NULL REFERENCES doctors(doctor_id) ON DELETE CASCADE,
+      date VARCHAR(10) NOT NULL,
+      time VARCHAR(5) NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'Free',
+      appointment_id VARCHAR(30),
+      patient_name VARCHAR(120),
+      patient_age INT,
+      patient_phone VARCHAR(25),
+      attendance_status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE followups (
+      id SERIAL PRIMARY KEY,
+      followup_code VARCHAR(24) UNIQUE NOT NULL,
+      source_slot_id VARCHAR(20) NOT NULL,
+      appointment_id VARCHAR(30) NOT NULL,
+      patient_name VARCHAR(120) NOT NULL,
+      patient_phone VARCHAR(25) NOT NULL,
+      doctor_id VARCHAR(20) NOT NULL,
+      doctor_name VARCHAR(120) NOT NULL,
+      department VARCHAR(80) NOT NULL,
+      visit_date VARCHAR(10) NOT NULL,
+      interval_days INT NOT NULL CHECK (interval_days IN (7, 14, 28)),
+      followup_date VARCHAR(10) NOT NULL,
+      reminder_status VARCHAR(30) NOT NULL DEFAULT 'Queued',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE handoffs (
+      id SERIAL PRIMARY KEY,
+      phone VARCHAR(25) NOT NULL,
+      message TEXT NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'Open',
+      time VARCHAR(20) NOT NULL DEFAULT 'Just now',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+
+  await ensureDefaultDoctors();
+  await createCleanOpenSlotsForWhatsApp(includeSampleDemo);
+}
+
+/* ---------- Clean Open Slots Ready for Live WhatsApp Bookings ---------- */
+async function createCleanOpenSlotsForWhatsApp(includeSampleDemo = false) {
+  const ist = getISTNow();
+  const d0 = ist.dateStr;
+  const d1 = addDaysToDateStr(d0, 1);
+  const d2 = addDaysToDateStr(d0, 2);
+  const d3 = addDaysToDateStr(d0, 3);
+
+  let seq = 101;
+  const nextId = () => `S${seq++}`;
+
+  // Pure unbooked (Free) slots across Today Evening & next 3 days so WhatsApp users can immediately book
+  const openSlots = [
+    // Today Evening OPD (17:00 – 19:00 IST)
+    [nextId(), "D1", d0, "17:00"],
+    [nextId(), "D1", d0, "17:20"],
+    [nextId(), "D1", d0, "17:40"],
+    [nextId(), "D1", d0, "18:00"],
+    [nextId(), "D2", d0, "17:00"],
+    [nextId(), "D2", d0, "17:30"],
+    [nextId(), "D3", d0, "18:00"],
+
+    // Tomorrow (d1)
+    [nextId(), "D1", d1, "10:00"],
+    [nextId(), "D1", d1, "10:20"],
+    [nextId(), "D2", d1, "11:00"],
+    [nextId(), "D3", d1, "17:00"],
+    [nextId(), "D3", d1, "17:20"],
+
+    // Day +2 (d2)
+    [nextId(), "D1", d2, "10:20"],
+    [nextId(), "D2", d2, "10:00"],
+    [nextId(), "D3", d2, "17:00"],
+
+    // Day +3 (d3)
+    [nextId(), "D1", d3, "17:00"],
+    [nextId(), "D2", d3, "17:20"],
+  ];
+
+  for (const [slotId, docId, dt, tm] of openSlots) {
+    await pool.query(
+      `INSERT INTO slots (slot_id, doctor_id, date, time, status, attendance_status)
+       VALUES ($1, $2, $3, $4, 'Free', 'Pending')`,
+      [slotId, docId, dt, tm],
+    );
+  }
 }
 
 async function ensureDefaultDoctors() {
@@ -146,150 +282,7 @@ async function ensureRollingSlots() {
   );
   if (upcoming[0].count > 0) return;
 
-  const { rows: maxRow } = await pool.query(
-    `SELECT COALESCE(MAX(NULLIF(regexp_replace(slot_id, '[^0-9]', '', 'g'), '')::int), 100) AS max_id FROM slots`,
-  );
-  let seq = (maxRow[0].max_id || 100) + 1;
-  const nextId = () => `S${seq++}`;
-
-  const seedRows = [
-    // Today Evening OPD (17:00 – 19:00 IST)
-    [
-      nextId(),
-      "D1",
-      d0,
-      "17:00",
-      "Booked",
-      "APT-4812",
-      "Aarav Kulkarni",
-      34,
-      "919820112233",
-      "Present",
-    ],
-    [
-      nextId(),
-      "D1",
-      d0,
-      "17:20",
-      "Booked",
-      "APT-4819",
-      "Meera Deshmukh",
-      52,
-      "919811445566",
-      "Pending",
-    ],
-    [nextId(), "D1", d0, "17:40", "Free", null, null, null, null, "Pending"],
-    [nextId(), "D1", d0, "18:00", "Free", null, null, null, null, "Pending"],
-    [
-      nextId(),
-      "D2",
-      d0,
-      "17:00",
-      "Booked",
-      "APT-4830",
-      "Sneha Mehta",
-      46,
-      "919825334455",
-      "Pending",
-    ],
-    [nextId(), "D2", d0, "17:30", "Free", null, null, null, null, "Pending"],
-    [nextId(), "D3", d0, "18:00", "Free", null, null, null, null, "Pending"],
-
-    // Tomorrow (d1) Morning + Evening
-    [
-      nextId(),
-      "D1",
-      d1,
-      "10:00",
-      "Booked",
-      "APT-4841",
-      "Vikram Nair",
-      38,
-      "919920778899",
-      "Pending",
-    ],
-    [nextId(), "D1", d1, "10:20", "Free", null, null, null, null, "Pending"],
-    [nextId(), "D2", d1, "11:00", "Free", null, null, null, null, "Pending"],
-    [
-      nextId(),
-      "D3",
-      d1,
-      "17:00",
-      "Booked",
-      "APT-4845",
-      "Kavita Shah",
-      41,
-      "919898112244",
-      "Pending",
-    ],
-    [nextId(), "D3", d1, "17:20", "Free", null, null, null, null, "Pending"],
-
-    // Day +2 (d2)
-    [
-      nextId(),
-      "D2",
-      d2,
-      "10:00",
-      "Booked",
-      "APT-4852",
-      "Pranav Iyer",
-      61,
-      "919845667788",
-      "Pending",
-    ],
-    [nextId(), "D1", d2, "10:20", "Free", null, null, null, null, "Pending"],
-    [nextId(), "D3", d2, "17:00", "Free", null, null, null, null, "Pending"],
-
-    // Day +3 (d3)
-    [nextId(), "D1", d3, "17:00", "Free", null, null, null, null, "Pending"],
-    [nextId(), "D2", d3, "17:20", "Free", null, null, null, null, "Pending"],
-  ];
-
-  for (const r of seedRows) {
-    await pool.query(
-      `INSERT INTO slots (slot_id, doctor_id, date, time, status, appointment_id, patient_name, patient_age, patient_phone, attendance_status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-       ON CONFLICT (slot_id) DO NOTHING`,
-      r,
-    );
-  }
-
-  // Seed 1 sample follow-up & 1 sample handoff if empty
-  const { rows: fuCount } = await pool.query(
-    "SELECT COUNT(*)::int AS count FROM followups",
-  );
-  if (fuCount[0].count === 0) {
-    const firstSlot = seedRows[0][0];
-    await pool.query(
-      `INSERT INTO followups (followup_code, source_slot_id, appointment_id, patient_name, patient_phone, doctor_id, doctor_name, department, visit_date, interval_days, followup_date)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-       ON CONFLICT (followup_code) DO NOTHING`,
-      [
-        "FU-901",
-        firstSlot,
-        "APT-4812",
-        "Aarav Kulkarni",
-        "919820112233",
-        "D1",
-        "Dr. Rajesh Sharma",
-        "General Physician",
-        d0,
-        14,
-        addDaysToDateStr(d0, 14),
-      ],
-    );
-  }
-
-  const { rows: hoCount } = await pool.query(
-    "SELECT COUNT(*)::int AS count FROM handoffs",
-  );
-  if (hoCount[0].count === 0) {
-    await pool.query(`
-      INSERT INTO handoffs (phone, message, status, time) VALUES
-        ('919811445566', 'Need help locating ultrasound wing on 2nd floor.', 'Open', '02:05 PM'),
-        ('919825334455', 'Do you accept Star Health cashless card for ECG?', 'Resolved', '11:30 AM');
-    `);
-  }
+  await createCleanOpenSlotsForWhatsApp(false);
 }
 
 /* ---------- Patient Bot Slot Queries (+2 Hour IST Lead-Time Buffer) ---------- */
@@ -391,6 +384,7 @@ async function bookSlotForPatient({
 module.exports = {
   pool,
   initDb,
+  wipeAndReinitializeFresh,
   getISTNow,
   addDaysToDateStr,
   ensureRollingSlots,
