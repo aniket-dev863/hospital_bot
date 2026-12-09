@@ -4,6 +4,7 @@ const path = require("path");
 const {
   pool,
   initDb,
+  wipeAndReinitializeFresh,
   getISTNow,
   addDaysToDateStr,
   ensureRollingSlots,
@@ -38,9 +39,18 @@ const sessions = new Map();
 /* ---------- Meta WhatsApp Cloud API Sender ---------- */
 async function sendWhatsApp(to, payload) {
   if (!WHATSAPP_TOKEN || !PHONE_NUMBER_ID) {
-    console.log("[WhatsApp Mock Outbound]", to, JSON.stringify(payload));
+    console.warn(
+      "[WhatsApp NOT SENT - Missing WHATSAPP_TOKEN or PHONE_NUMBER_ID in .env]",
+      {
+        to,
+        hasToken: Boolean(WHATSAPP_TOKEN),
+        hasPhoneId: Boolean(PHONE_NUMBER_ID),
+      },
+      JSON.stringify(payload),
+    );
     return;
   }
+  const cleanTo = String(to).replace(/\D/g, "");
   const res = await fetch(
     `https://graph.facebook.com/v20.0/${PHONE_NUMBER_ID}/messages`,
     {
@@ -49,12 +59,18 @@ async function sendWhatsApp(to, payload) {
         Authorization: `Bearer ${WHATSAPP_TOKEN}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ messaging_product: "whatsapp", to, ...payload }),
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to: cleanTo,
+        ...payload,
+      }),
     },
   );
+  const responseText = await res.text();
   if (!res.ok) {
-    const errText = await res.text();
-    console.error("WhatsApp API error:", res.status, errText);
+    console.error("❌ WhatsApp Graph API error:", res.status, responseText);
+  } else {
+    console.log("✅ WhatsApp reply sent to", cleanTo, responseText);
   }
 }
 
@@ -145,14 +161,28 @@ app.get("/webhook", (req, res) => {
 });
 
 app.post("/webhook", async (req, res) => {
-  res.sendStatus(200);
   try {
     const entry = req.body?.entry?.[0];
     const change = entry?.changes?.[0]?.value;
+
+    // Log delivery/failure statuses from Meta (e.g., error 131030 recipient not allowed)
+    if (change?.statuses?.length) {
+      for (const st of change.statuses) {
+        if (st.status === "failed") {
+          console.error(
+            "❌ WhatsApp delivery failed:",
+            JSON.stringify(st.errors),
+          );
+        }
+      }
+      return res.sendStatus(200);
+    }
+
     const msg = change?.messages?.[0];
-    if (!msg) return;
+    if (!msg) return res.sendStatus(200);
 
     const from = msg.from;
+    console.log("📩 Incoming WhatsApp message from", from, "type:", msg.type);
     const interactiveId =
       msg.interactive?.button_reply?.id ||
       msg.interactive?.list_reply?.id ||
@@ -169,7 +199,7 @@ app.post("/webhook", async (req, res) => {
       const t = getT(validLang);
       await sendText(from, t.langChanged);
       await sendMainMenu(from, validLang);
-      return;
+      return res.sendStatus(200);
     }
 
     if (
@@ -186,12 +216,12 @@ app.post("/webhook", async (req, res) => {
       } else {
         await sendMainMenu(from, userLangs.get(from));
       }
-      return;
+      return res.sendStatus(200);
     }
 
     if (!userLangs.has(from)) {
       await sendLanguageMenu(from);
-      return;
+      return res.sendStatus(200);
     }
 
     const lang = userLangs.get(from);
@@ -228,7 +258,7 @@ app.post("/webhook", async (req, res) => {
           },
         },
       });
-      return;
+      return res.sendStatus(200);
     }
 
     if (interactiveId === "ACT_MY_APPTS") {
@@ -242,13 +272,13 @@ app.post("/webhook", async (req, res) => {
         [from, ist.dateStr],
       );
       await sendText(from, rows.length ? t.activeList(rows) : t.noBookings);
-      return;
+      return res.sendStatus(200);
     }
 
     if (interactiveId === "ACT_DESK") {
       sessions.set(from, { step: "DESK_MESSAGE" });
       await sendText(from, t.askDesk);
-      return;
+      return res.sendStatus(200);
     }
 
     // Step 1: Doctor Selected -> Show Available Dates (+2h IST buffer applied)
@@ -258,7 +288,7 @@ app.post("/webhook", async (req, res) => {
       if (!dates.length) {
         await sendText(from, t.noDates);
         await sendMainMenu(from, lang);
-        return;
+        return res.sendStatus(200);
       }
       sessions.set(from, { step: "SELECT_DATE", doctorId });
       await sendWhatsApp(from, {
@@ -281,7 +311,7 @@ app.post("/webhook", async (req, res) => {
           },
         },
       });
-      return;
+      return res.sendStatus(200);
     }
 
     // Step 2: Date Selected -> Show Available Time Slots (+2h IST buffer applied)
@@ -293,7 +323,7 @@ app.post("/webhook", async (req, res) => {
       );
       if (!freeSlots.length) {
         await sendText(from, t.noSlots);
-        return;
+        return res.sendStatus(200);
       }
       sessions.set(from, { ...session, step: "SELECT_SLOT", dateStr });
       await sendWhatsApp(from, {
@@ -316,7 +346,7 @@ app.post("/webhook", async (req, res) => {
           },
         },
       });
-      return;
+      return res.sendStatus(200);
     }
 
     // Step 3: Time Slot Selected -> Ask Patient Name
@@ -324,38 +354,55 @@ app.post("/webhook", async (req, res) => {
       const slotId = interactiveId.replace("SLOT_", "");
       sessions.set(from, { ...session, step: "ASK_NAME", slotId });
       await sendText(from, t.askName);
-      return;
+      return res.sendStatus(200);
     }
 
     // Text Steps: Name -> Age -> Confirm Booking, or Reception Escalation
     if (textBody) {
       if (session.step === "ASK_NAME") {
+        const cleanName = textBody.replace(/\s+/g, " ").trim();
+        if (cleanName.length < 2) {
+          await sendText(from, t.askName);
+          return res.sendStatus(200);
+        }
         sessions.set(from, {
           ...session,
           step: "ASK_AGE",
-          patientName: textBody,
+          patientName: cleanName,
         });
         await sendText(from, t.askAge);
-        return;
+        return res.sendStatus(200);
       }
 
       if (session.step === "ASK_AGE") {
         const age = parseInt(textBody, 10);
         if (isNaN(age) || age < 1 || age > 110) {
           await sendText(from, t.invalidAge);
-          return;
+          return res.sendStatus(200);
+        }
+        const safeName = (session.patientName || "").trim();
+        if (!safeName) {
+          sessions.set(from, { ...session, step: "ASK_NAME" });
+          await sendText(from, t.askName);
+          return res.sendStatus(200);
         }
         const booking = await bookSlotForPatient({
           slotId: session.slotId,
-          patientName: session.patientName,
+          patientName: safeName,
           patientAge: age,
           patientPhone: from,
         });
         sessions.delete(from);
         if (!booking.ok) {
-          await sendText(from, t.slotTaken);
+          const reasonMsg =
+            booking.reason === "LEAD_TIME_EXPIRED"
+              ? t.leadTimeExpired
+              : booking.reason === "DUPLICATE_TIME_BOOKING"
+                ? t.duplicateTimeBooking
+                : t.slotTaken;
+          await sendText(from, reasonMsg);
           await sendMainMenu(from, lang);
-          return;
+          return res.sendStatus(200);
         }
         const { rows: docRows } = await pool.query(
           "SELECT name FROM doctors WHERE doctor_id = $1",
@@ -368,7 +415,7 @@ app.post("/webhook", async (req, res) => {
             doctor_name: docRows[0]?.name || "Consultant",
           }),
         );
-        return;
+        return res.sendStatus(200);
       }
 
       if (session.step === "DESK_MESSAGE") {
@@ -379,13 +426,15 @@ app.post("/webhook", async (req, res) => {
         );
         sessions.delete(from);
         await sendText(from, t.deskLogged);
-        return;
+        return res.sendStatus(200);
       }
     }
 
     await sendMainMenu(from, lang);
+    return res.sendStatus(200);
   } catch (err) {
     console.error("POST /webhook error:", err);
+    if (!res.headersSent) return res.sendStatus(200);
   }
 });
 
@@ -576,6 +625,7 @@ app.get("/api/admin/followups", requireStaff, async (req, res) => {
 });
 
 app.post("/api/admin/followups", requireStaff, async (req, res) => {
+  const client = await pool.connect();
   try {
     const { source_slot_id, interval_days } = req.body || {};
     const days = Number(interval_days);
@@ -585,7 +635,8 @@ app.post("/api/admin/followups", requireStaff, async (req, res) => {
         .json({ error: "interval_days must be 7, 14, or 28." });
     }
 
-    const { rows: slotRows } = await pool.query(
+    await client.query("BEGIN");
+    const { rows: slotRows } = await client.query(
       `SELECT s.*, d.name AS doctor_name, d.department
        FROM slots s
        JOIN doctors d ON d.doctor_id = s.doctor_id
@@ -594,26 +645,25 @@ app.post("/api/admin/followups", requireStaff, async (req, res) => {
     );
     const slot = slotRows[0];
     if (!slot) {
+      await client.query("ROLLBACK");
       return res
         .status(404)
         .json({ error: "Checked-in appointment slot not found." });
     }
 
     const followupDate = addDaysToDateStr(slot.date, days);
-    const followupCode = `FU-${Math.floor(100 + Math.random() * 900)}`;
 
-    await pool.query("DELETE FROM followups WHERE source_slot_id = $1", [
+    await client.query("DELETE FROM followups WHERE source_slot_id = $1", [
       source_slot_id,
     ]);
 
-    const { rows } = await pool.query(
+    const { rows } = await client.query(
       `INSERT INTO followups (
         followup_code, source_slot_id, appointment_id, patient_name, patient_phone,
         doctor_id, doctor_name, department, visit_date, interval_days, followup_date
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      ) VALUES ('FU-' || nextval('followup_seq'),$1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
       RETURNING *`,
       [
-        followupCode,
         slot.slot_id,
         slot.appointment_id,
         slot.patient_name,
@@ -626,11 +676,17 @@ app.post("/api/admin/followups", requireStaff, async (req, res) => {
         followupDate,
       ],
     );
+    await client.query("COMMIT");
 
     res.json({ ok: true, followup: rows[0] });
   } catch (err) {
+    try {
+      await client.query("ROLLBACK");
+    } catch (_) {}
     console.error("POST /api/admin/followups error:", err);
     res.status(500).json({ error: "Failed to schedule follow-up." });
+  } finally {
+    client.release();
   }
 });
 
@@ -640,16 +696,36 @@ app.delete(
   async (req, res) => {
     try {
       const { followupCode } = req.params;
-      await pool.query("DELETE FROM followups WHERE followup_code = $1", [
-        followupCode,
-      ]);
-      res.json({ ok: true });
+      const { rows } = await pool.query(
+        "DELETE FROM followups WHERE followup_code = $1 RETURNING *",
+        [followupCode],
+      );
+      if (!rows[0]) {
+        return res.status(404).json({ error: "Follow-up record not found." });
+      }
+      res.json({ ok: true, removed: rows[0] });
     } catch (err) {
-      console.error("DELETE follow-up error:", err);
-      res.status(500).json({ error: "Failed to undo follow-up." });
+      console.error("DELETE /api/admin/followups error:", err);
+      res.status(500).json({ error: "Failed to remove follow-up." });
     }
   },
 );
+
+/* ---------- ADMIN ONLY: Wipe Old Tables & Start Fresh ---------- */
+app.post("/api/admin/reset-fresh", requireAdmin, async (req, res) => {
+  try {
+    sessions.clear();
+    await wipeAndReinitializeFresh();
+    res.json({
+      ok: true,
+      message:
+        "All old tables dropped and recreated with clean open slots ready for WhatsApp.",
+    });
+  } catch (err) {
+    console.error("POST /api/admin/reset-fresh error:", err);
+    res.status(500).json({ error: "Failed to reset database tables." });
+  }
+});
 
 /* ---------- ADMIN ONLY: Publish, Edit, and Remove Future Slots ---------- */
 app.post("/api/admin/slots/bulk", requireAdmin, async (req, res) => {
@@ -662,10 +738,6 @@ app.post("/api/admin/slots/bulk", requireAdmin, async (req, res) => {
         .json({ error: "doctor_id, date, and start_time are required." });
     }
 
-    const { rows: maxRow } = await pool.query(
-      `SELECT COALESCE(MAX(NULLIF(regexp_replace(slot_id, '[^0-9]', '', 'g'), '')::int), 100) AS max_id FROM slots`,
-    );
-    let nextNum = (maxRow[0].max_id || 100) + 1;
     const [startH, startM] = start_time.split(":").map(Number);
     const created = [];
 
@@ -673,14 +745,14 @@ app.post("/api/admin/slots/bulk", requireAdmin, async (req, res) => {
       const mins = startH * 60 + startM + i * 20;
       const hh = String(Math.floor(mins / 60)).padStart(2, "0");
       const mm = String(mins % 60).padStart(2, "0");
-      const slotId = `S${nextNum++}`;
       const { rows } = await pool.query(
         `INSERT INTO slots (slot_id, doctor_id, date, time, status, attendance_status)
-         VALUES ($1, $2, $3, $4, 'Free', 'Pending')
+         VALUES ('S' || nextval('slot_seq'), $1, $2, $3, 'Free', 'Pending')
+         ON CONFLICT (doctor_id, date, time) DO NOTHING
          RETURNING *`,
-        [slotId, doctor_id, date, `${hh}:${mm}`],
+        [doctor_id, date, `${hh}:${mm}`],
       );
-      created.push(rows[0]);
+      if (rows[0]) created.push(rows[0]);
     }
 
     res.json({ ok: true, slots: created });
@@ -867,7 +939,8 @@ app.post("/api/bot/book", async (req, res) => {
       lang = "en",
     } = req.body || {};
     const t = getT(lang);
-    if (!slot_id || !patient_name || !patient_phone) {
+    const cleanName = String(patient_name || "").trim();
+    if (!slot_id || !cleanName || !patient_phone) {
       return res
         .status(400)
         .json({
@@ -876,7 +949,7 @@ app.post("/api/bot/book", async (req, res) => {
     }
     const result = await bookSlotForPatient({
       slotId: slot_id,
-      patientName: patient_name,
+      patientName: cleanName,
       patientAge: patient_age,
       patientPhone: patient_phone,
     });

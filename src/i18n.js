@@ -2,6 +2,9 @@
  * src/i18n.js
  * Modular localization dictionaries and helpers for CityCare Hospital OPD
  * Supports English (en), Hindi (hi), Marathi (mr), and Gujarati (gu).
+ *
+ * Keys used by server.js: every t.* below. WhatsApp limits to remember:
+ *  - button titles <= 20 chars, list section/row titles <= 24 chars, row descriptions <= 72 chars.
  */
 
 const TRANSLATIONS = {
@@ -24,6 +27,18 @@ const TRANSLATIONS = {
     menuHandoffDesc: "Chat directly with a hospital coordinator",
     menuLangTitle: "Change Language",
     menuLangDesc: "Switch between English, हिन्दी, मराठी, ગુજરાતી",
+
+    // WhatsApp list labels (previously hard-coded in server.js)
+    consultantsTitle: "OPD Consultants",
+    selectDateBtn: "Select Date",
+    availableDatesTitle: "Available Dates",
+    dateRowDesc: "OPD slots open",
+    selectTimeBtn: "Select Time",
+    slotsSectionTitle: (dateLabel) => `Slots · ${dateLabel}`,
+    slotRowDesc: "20-min consultation",
+    errorGeneric:
+      "⚠️ Sorry, something went wrong. Please type *MENU* to start again.",
+
     chooseDoc: "Select a consultant for your visit:",
     noDocs: "No consultants are currently listed.",
     noDates:
@@ -47,6 +62,10 @@ const TRANSLATIONS = {
       `✅ *OPD Appointment Confirmed*\n\n• *ID:* ${apptId}\n• *Patient:* ${name} (${age}y)\n• *Doctor:* ${docName} (${dept})\n• *Date:* ${date}\n• *Time:* ${time} IST (Slot ${slotId})\n\nPlease arrive 15 mins early at the reception desk.`,
     slotTaken:
       "⚠️ That slot was just booked or passed the +2 hr window. Please select another time.",
+    leadTimeExpired:
+      "⚠️ Bookings require at least a 2-hour advance window in IST. Please select a later time slot.",
+    duplicateTimeBooking:
+      "⚠️ You already have an active OPD appointment at this exact date and time.",
     noBookings: "You have no active OPD bookings under this number.",
     myApptsHeader: "📋 *Your Upcoming OPD Bookings:*",
     noAppts: "You currently have no active OPD appointments.",
@@ -122,6 +141,17 @@ const TRANSLATIONS = {
     menuHandoffDesc: "अस्पताल प्रतिनिधि से सीधे बात करें",
     menuLangTitle: "भाषा बदलें",
     menuLangDesc: "English, हिन्दी, मराठी, ગુજરાતી चुनें",
+
+    consultantsTitle: "OPD डॉक्टर",
+    selectDateBtn: "तारीख चुनें",
+    availableDatesTitle: "उपलब्ध तारीखें",
+    dateRowDesc: "OPD स्लॉट उपलब्ध",
+    selectTimeBtn: "समय चुनें",
+    slotsSectionTitle: (dateLabel) => `स्लॉट · ${dateLabel}`,
+    slotRowDesc: "20 मिनट परामर्श",
+    errorGeneric:
+      "⚠️ क्षमा करें, कुछ गड़बड़ हो गई। फिर से शुरू करने के लिए *MENU* लिखें।",
+
     chooseDoc: "परामर्श के लिए डॉक्टर चुनें:",
     noDocs: "अभी कोई डॉक्टर उपलब्ध नहीं हैं।",
     noDates:
@@ -145,6 +175,10 @@ const TRANSLATIONS = {
       `✅ *OPD अपॉइंटमेंट कन्फर्म हो गया*\n\n• *ID:* ${apptId}\n• *मरीज़:* ${name} (${age} वर्ष)\n• *डॉक्टर:* ${docName} (${dept})\n• *तारीख:* ${date}\n• *समय:* ${time} IST (स्लॉट ${slotId})\n\nकृपया 15 मिनट पहले रिसेप्शन पर पहुंचें।`,
     slotTaken:
       "⚠️ यह स्लॉट अभी बुक हो गया है या 2 घंटे की समय-सीमा निकल गई है। कृपया दूसरा समय चुनें।",
+    leadTimeExpired:
+      "⚠️ बुकिंग के लिए वर्तमान IST समय से कम से कम 2 घंटे बाद का स्लॉट आवश्यक है। कृपया बाद का समय चुनें।",
+    duplicateTimeBooking:
+      "⚠️ इस तारीख और समय पर आपकी पहले से एक सक्रिय OPD बुकिंग मौजूद है।",
     noBookings: "इस नंबर पर आपकी कोई सक्रिय OPD बुकिंग नहीं है।",
     myApptsHeader: "📋 *आपकी आगामी OPD बुकिंग:*",
     noAppts: "इस नंबर पर कोई सक्रिय OPD अपॉइंटमेंट नहीं है।",
@@ -219,6 +253,17 @@ const TRANSLATIONS = {
     menuHandoffDesc: "रुग्णालय प्रतिनिधीशी थेट संपर्क साधा",
     menuLangTitle: "भाषा बदला",
     menuLangDesc: "English, हिन्दी, मराठी, ગુજરાતી निवडा",
+
+    consultantsTitle: "OPD डॉक्टर",
+    selectDateBtn: "तारीख निवडा",
+    availableDatesTitle: "उपलब्ध तारखा",
+    dateRowDesc: "OPD स्लॉट उपलब्ध",
+    selectTimeBtn: "वेळ निवडा",
+    slotsSectionTitle: (dateLabel) => `स्लॉट · ${dateLabel}`,
+    slotRowDesc: "२० मिनिटे सल्ला",
+    errorGeneric:
+      "⚠️ क्षमस्व, काहीतरी चूक झाली. पुन्हा सुरू करण्यासाठी *MENU* टाइप करा.",
+
     chooseDoc: "तपासणीसाठी डॉक्टर निवडा:",
     noDocs: "सध्या कोणतेही डॉक्टर उपलब्ध नाहीत.",
     noDates:
@@ -242,6 +287,10 @@ const TRANSLATIONS = {
       `✅ *OPD अपॉइंटमेंट निश्चित झाली*\n\n• *ID:* ${apptId}\n• *रुग्ण:* ${name} (${age} वर्षे)\n• *डॉक्टर:* ${docName} (${dept})\n• *तारीख:* ${date}\n• *वेळ:* ${time} IST (स्लॉट ${slotId})\n\nकृपया १५ मिनिटे आधी रिसेप्शनवर यावे.`,
     slotTaken:
       "⚠️ हा स्लॉट आत्ताच बुक झाला आहे किंवा २ तासांची मर्यादा संपली आहे. कृपया दुसरी वेळ निवडा.",
+    leadTimeExpired:
+      "⚠️ बुकिंगसाठी सध्याच्या IST वेळेपेक्षा किमान २ तास पुढचा स्लॉट आवश्यक आहे. कृपया नंतरची वेळ निवडा.",
+    duplicateTimeBooking:
+      "⚠️ या तारखेला आणि वेळी तुमचे आधीच एक सक्रिय OPD बुकिंग आहे.",
     noBookings: "या नंबरवर तुमचे कोणतेही सक्रिय OPD बुकिंग नाही.",
     myApptsHeader: "📋 *तुमचे आगामी OPD बुकिंग:*",
     noAppts: "या नंबरवर कोणतीही सक्रिय OPD अपॉइंटमेंट नाही.",
@@ -315,6 +364,16 @@ const TRANSLATIONS = {
     menuHandoffDesc: "હોસ્પિટલ પ્રતિનિધિ સાથે સીધી વાત કરો",
     menuLangTitle: "ભાષા બદલો",
     menuLangDesc: "English, हिन्दी, मराठी, ગુજરાતી પસંદ કરો",
+
+    consultantsTitle: "OPD ડૉક્ટર",
+    selectDateBtn: "તારીખ પસંદ કરો",
+    availableDatesTitle: "ઉપલબ્ધ તારીખો",
+    dateRowDesc: "OPD સ્લોટ ઉપલબ્ધ",
+    selectTimeBtn: "સમય પસંદ કરો",
+    slotsSectionTitle: (dateLabel) => `સ્લોટ · ${dateLabel}`,
+    slotRowDesc: "૨૦ મિનિટ તપાસ",
+    errorGeneric: "⚠️ માફ કરશો, કંઈક ભૂલ થઈ. ફરી શરૂ કરવા માટે *MENU* લખો.",
+
     chooseDoc: "તપાસ માટે ડૉક્ટર પસંદ કરો:",
     noDocs: "હાલમાં કોઈ ડૉક્ટર ઉપલબ્ધ નથી.",
     noDates:
@@ -338,6 +397,10 @@ const TRANSLATIONS = {
       `✅ *OPD એપોઇન્ટમેન્ટ કન્ફર્મ થઈ ગઈ છે*\n\n• *ID:* ${apptId}\n• *દર્દી:* ${name} (${age} વર્ષ)\n• *ડૉક્ટર:* ${docName} (${dept})\n• *તારીખ:* ${date}\n• *સમય:* ${time} IST (સ્લોટ ${slotId})\n\nકૃપા કરીને ૧૫ મિનિટ વહેલા રિસેપ્શન પર પહોંચશો.`,
     slotTaken:
       "⚠️ આ સ્લોટ હમણાં જ બુક થઈ ગયો છે અથવા ૨ કલાકની સમયમર્યાદા પૂરી થઈ ગઈ છે. કૃપા કરીને બીજો સમય પસંદ કરો.",
+    leadTimeExpired:
+      "⚠️ બુકિંગ માટે વર્તમાન IST સમય કરતાં ઓછામાં ઓછા ૨ કલાક પછીનો સ્લોટ જરૂરી છે. કૃપા કરીને પછીનો સમય પસંદ કરો.",
+    duplicateTimeBooking:
+      "⚠️ આ તારીખ અને સમયે તમારું પહેલેથી જ એક સક્રિય OPD બુકિંગ છે.",
     noBookings: "આ નંબર પર તમારું કોઈ સક્રિય OPD બુકિંગ નથી.",
     myApptsHeader: "📋 *તમારા આગામી OPD બુકિંગ:*",
     noAppts: "આ નંબર પર કોઈ સક્રિય OPD એપોઇન્ટમેન્ટ નથી.",
@@ -393,11 +456,14 @@ const TRANSLATIONS = {
   },
 };
 
+/* ---------- Helpers ---------- */
 function getT(lang = "en") {
   const code = String(lang || "en")
     .toLowerCase()
     .trim();
-  return TRANSLATIONS[code] || TRANSLATIONS.en;
+  return Object.hasOwn(TRANSLATIONS, code)
+    ? TRANSLATIONS[code]
+    : TRANSLATIONS.en;
 }
 
 function localizeSpecialty(lang, department) {
@@ -411,9 +477,30 @@ function localizeFaq(lang, faqObj) {
   return (t.faqs && t.faqs[id]) || TRANSLATIONS.en.faqs[id];
 }
 
+const DATE_LOCALES = { en: "en-IN", hi: "hi-IN", mr: "mr-IN", gu: "gu-IN" };
+
+/** "2026-12-09" -> "Wed, 9 Dec" (localized). Safe for WhatsApp row titles (<= 24 chars). */
+function formatDateLabel(lang, dateStr) {
+  try {
+    const [y, m, d] = String(dateStr).slice(0, 10).split("-").map(Number);
+    const code = Object.hasOwn(DATE_LOCALES, lang) ? lang : "en";
+    return new Intl.DateTimeFormat(DATE_LOCALES[code], {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    })
+      .format(new Date(Date.UTC(y, m - 1, d)))
+      .slice(0, 24);
+  } catch (_) {
+    return String(dateStr);
+  }
+}
+
 module.exports = {
   TRANSLATIONS,
   getT,
   localizeSpecialty,
   localizeFaq,
+  formatDateLabel,
 };
