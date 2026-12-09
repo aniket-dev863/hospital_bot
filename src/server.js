@@ -16,6 +16,10 @@ const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "..", "public")));
 
+app.get(["/", "/admin"], (req, res) => {
+  res.sendFile(path.join(__dirname, "..", "public", "admin.html"));
+});
+
 const ADMIN_KEY = process.env.ADMIN_KEY || "admin123";
 const RECEPTION_KEY = process.env.RECEPTION_KEY || "reception123";
 
