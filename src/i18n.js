@@ -14,21 +14,21 @@ const TRANSLATIONS = {
     welcome: "Welcome to *CityCare Hospital OPD*.\nHow can we help you today?",
     openMenuBtn: "Open OPD Menu",
     sectionServices: "Hospital Services",
-    bookBtn: "Book OPD",
-    myApptsBtn: "My Bookings",
-    deskBtn: "Reception Desk",
-    menuBookTitle: "Book OPD Visit",
+    bookBtn: "Book Appointment",
+    myApptsBtn: "My Appointment",
+    deskBtn: "Talk to Reception",
+    menuBookTitle: "Book Appointment",
     menuBookDesc: "Schedule a 20-min specialist consultation",
-    menuApptTitle: "My Appointments",
+    menuApptTitle: "My Appointment",
     menuApptDesc: "View, reschedule, or cancel bookings",
-    menuFaqTitle: "Hospital FAQs",
+    menuFaqTitle: "FAQ",
     menuFaqDesc: "OPD timings, insurance & emergency info",
-    menuHandoffTitle: "Reception Desk",
-    menuHandoffDesc: "Chat directly with a hospital coordinator",
+    menuHandoffTitle: "Talk to Reception",
+    menuHandoffDesc: "Send a query & get reception contact info",
     menuLangTitle: "Change Language",
-    menuLangDesc: "Switch between English, हिन्दी, मराठी, ગુજરાતી",
+    menuLangDesc: "Switch between English, हिंदी, मराठी, ગુજરાતી",
 
-    // WhatsApp list labels (previously hard-coded in server.js)
+    // WhatsApp list & navigation labels
     consultantsTitle: "OPD Consultants",
     selectDateBtn: "Select Date",
     availableDatesTitle: "Available Dates",
@@ -36,14 +36,33 @@ const TRANSLATIONS = {
     selectTimeBtn: "Select Time",
     slotsSectionTitle: (dateLabel) => `Slots · ${dateLabel}`,
     slotRowDesc: "20-min consultation",
+    mainMenuBtn: "☰ Main Menu",
+    backToFaqBtn: "📋 Back to FAQs",
+    changeDateRowTitle: "📅 Change Date",
+    changeDateRowDesc: "Pick another available date",
+    changeSpecRowTitle: "🩺 Change Speciality",
+    changeSpecRowDesc: "Pick a different department",
+    confirmCancelBtn: "✅ Yes, Cancel",
+    keepApptBtn: "↩️ Keep Booking",
+    resumeBookingBtn: "↩️ Resume Booking",
+    resumeBookingPrompt:
+      "Your pending booking details are saved. You can tap *Resume Booking* below to continue where you left off.",
+    statusConfirmed: "Confirmed",
+    invalidInputMenu:
+      "I didn't recognize that input. Please select an option from the menu below:",
+    invalidInputChoice:
+      "Please select one of the available options from the list/buttons above, or tap *Main Menu*.",
+    invalidLangChoice:
+      "Please choose a language from the list (English, हिंदी, मराठी, ગુજરાતી):",
     errorGeneric:
-      "⚠️ Sorry, something went wrong. Please type *MENU* to start again.",
+      "⚠️ Sorry, something went wrong. Please tap *Main Menu* or type *MENU* to start again.",
 
     chooseSpecialty: "Which *speciality* do you need?",
     selectSpecialtyBtn: "Select Speciality",
     specialtiesTitle: "Specialities",
-    menuRowTitle: "☰ More options",
-    menuRowDesc: "My bookings, reception desk",
+    specialtyRowDesc: (names) => `Doctors: ${names.join(", ")}`,
+    menuRowTitle: "☰ Main Menu",
+    menuRowDesc: "Return to main menu options",
     chooseDoctorIn: (dept) => `Select a doctor in *${dept}*:`,
     selectDoctorBtn: "Select Doctor",
     moreTimes: "More times ▶",
@@ -51,36 +70,50 @@ const TRANSLATIONS = {
     confirmBtn: "✅ Confirm",
     cancelBtn: "❌ Cancel",
     rescheduleBtn: "🔄 Reschedule",
-    cancelBookingBtn: "❌ Cancel booking",
+    cancelBookingBtn: "❌ Cancel Appt",
     menuBtn: "☰ Menu",
     summary: (s) =>
-      `📝 *Please confirm your appointment*\n\n• *Speciality:* ${s.dept}\n• *Doctor:* ${s.doctor}\n• *Date:* ${s.date}\n• *Time:* ${s.time} IST\n• *Patient:* ${s.name} (${s.age}y)`,
+      `📝 *Please confirm your appointment*\n\n• *Patient:* ${s.name} (${s.age}y)\n• *Speciality:* ${s.dept}\n• *Doctor:* ${s.doctor}\n• *Date:* ${s.date}\n• *Time:* ${s.time} IST`,
     bookingDeclined:
-      "Okay, no appointment was booked. Tap *Menu* or type *MENU* to start again.",
-    rescheduleAgain: "No problem — let's pick another date:",
-    myApptsPick: "Select a booking to view or change:",
+      "Okay, your booking was cancelled and no appointment was created. Tap *Main Menu* below to continue.",
+    rescheduleKeepExisting:
+      "Okay, no changes were made. Your existing confirmed appointment remains active.",
+    rescheduleAgain: "No problem — please choose a new available date:",
+    myApptsPick: "Select a booking to view, reschedule, or cancel:",
     apptDetails: (a) =>
-      `📋 *Appointment ${a.appointment_id}*\n\n• *Patient:* ${a.patient_name}\n• *Doctor:* ${a.doctor_name}\n• *Date:* ${a.date}\n• *Time:* ${a.time} IST`,
+      `📋 *Appointment ${a.appointment_id}*\n\n• *Patient:* ${a.patient_name}${a.patient_age ? ` (${a.patient_age}y)` : ""}\n• *Speciality:* ${a.department}\n• *Doctor:* ${a.doctor_name}\n• *Date:* ${a.date}\n• *Time:* ${a.time} IST\n• *Status:* ${a.status}`,
+    confirmCancelPrompt: (a) =>
+      `⚠️ Are you sure you want to cancel appointment *${a.appointment_id}*?\n\n• *Speciality:* ${a.department}\n• *Doctor:* ${a.doctor_name}\n• *Date:* ${a.date}\n• *Time:* ${a.time} IST`,
+    cancelAborted: "Okay, your appointment remains confirmed.",
+    alreadyConfirmed:
+      "This appointment is already confirmed. Use the options below to manage it or return to the Main Menu.",
 
     chooseDoc: "Select a consultant for your visit:",
     noDocs: "No consultants are currently listed.",
     noDates:
-      "No upcoming slots are available for this doctor right now. Please try another doctor.",
+      "No upcoming slots are available for this speciality right now. Please select another speciality.",
     noSlotsDoc: (name, dept) =>
       `No free slots are available for *${name}* (${dept}) right now. Please select another consultant.`,
     chooseDate: "Select an available OPD date:",
     selectDateBody: (fee) =>
       `Consultation Fee: *₹${fee}*\nPlease choose an available OPD date:`,
-    noSlots: "No free slots remain on that date. Please choose another date.",
+    selectSpecialtyDateBody: (deptLabel) =>
+      `Available OPD dates for *${deptLabel}*:\nPlease choose a date:`,
+    noSlots:
+      "No free slots remain on that date. Please choose another date.",
     slotsOnHeader: (date) => `OPD Slots · ${date}`,
     chooseSlotBody: (docName) =>
       `Select an available 20-minute time slot with *${docName}*:`,
-    chooseTime: "Select a 20-minute consultation time:",
-    askName: "Please enter the *Patient Full Name*:",
-    askAge: "Please enter the *Patient Age* (in years, e.g. 34):",
+    chooseSpecialtySlotBody: (deptLabel, dateLabel) =>
+      `Available 20-min slots for *${deptLabel}* on *${dateLabel}* (doctor shown below each time):`,
+    chooseTime: "Select an available 20-minute time slot:",
+    askName: "Please enter the *patient's full name*:",
+    invalidName:
+      "Please enter a valid full name (at least 2 letters, not just numbers):",
+    askAge: "Please enter the *patient's age* (in years, e.g. 34):",
     invalidAge: "Please enter a valid age between 1 and 110:",
     booked: (a) =>
-      `✅ *OPD Appointment Confirmed*\n\n• *ID:* ${a.appointment_id}\n• *Patient:* ${a.patient_name} (${a.patient_age}y)\n• *Doctor:* ${a.doctor_name}\n• *Date:* ${a.date}\n• *Time:* ${a.time} IST\n\nPlease arrive 15 mins early at the reception desk.`,
+      `✅ *Your appointment has been successfully booked at CityCare Hospital!*\n\n• *Appointment ID:* ${a.appointment_id}\n• *Patient:* ${a.patient_name}${a.patient_age ? ` (${a.patient_age}y)` : ""}\n• *Speciality:* ${a.department}\n• *Doctor:* ${a.doctor_name}\n• *Date:* ${a.date}\n• *Time:* ${a.time} IST\n• *Status:* ${a.status}\n\nPlease arrive 15 mins early at the reception desk.`,
     bookingConfirmed: (apptId, name, age, docName, dept, date, time, slotId) =>
       `✅ *OPD Appointment Confirmed*\n\n• *ID:* ${apptId}\n• *Patient:* ${name} (${age}y)\n• *Doctor:* ${docName} (${dept})\n• *Date:* ${date}\n• *Time:* ${time} IST (Slot ${slotId})\n\nPlease arrive 15 mins early at the reception desk.`,
     slotTaken: "⚠️ That slot was just taken. Please select another time.",
@@ -93,15 +126,17 @@ const TRANSLATIONS = {
     noAppts: "You currently have no active OPD appointments.",
     apptNotFound: "⚠️ Appointment ID not found or already cancelled.",
     apptCancelled: (id, doc, date, time) =>
-      `❌ Appointment *${id}* with *${doc}* (${date} at ${time} IST) has been cancelled.`,
+      `❌ Appointment *${id}* with *${doc}* (${date} at ${time} IST) has been cancelled and the slot has been released.`,
     rescheduleStarted: (id, doc) =>
       `🔄 Previous booking *${id}* released. Please pick a new date with *${doc}*:`,
+    rescheduleFlowStarted: (id, deptLabel) =>
+      `🔄 Rescheduling appointment *${id}* (*${deptLabel}*). Please pick a new date (your current slot stays active until you confirm the new one):`,
     activeList: (list) =>
       `📋 *Your Upcoming Bookings:*\n\n${list.map((b, i) => `${i + 1}. *${b.appointment_id}* — ${b.patient_name}\n   ${b.doctor_name} · ${b.date} at ${b.time}`).join("\n\n")}`,
-    askDesk:
-      "Please type your question for our *Reception Desk* and a coordinator will reply shortly:",
-    deskLogged:
-      "✅ Your message has been sent to our Reception Desk. We will assist you shortly.",
+    askDesk: (phone, hours) =>
+      `📞 *CityCare Reception Desk*\n\n• *Helpline:* ${phone}\n• *Hours:* ${hours}\n\nYou can call us directly or type your question below to forward it to our reception team (a coordinator will review and respond — no live agent is currently connected in this chat).`,
+    deskLogged: (phone, hours) =>
+      `✅ Your request has been forwarded to our *Reception Desk* queue. A coordinator will follow up with you.\n\nFor urgent help, call *${phone}* (${hours}).`,
     handoffConnected:
       "✅ Your message has been forwarded to our *Reception Desk*. A coordinator will respond shortly.",
     resumeBotBtn: "Back to OPD Menu",
@@ -118,24 +153,28 @@ const TRANSLATIONS = {
     faqs: {
       1: {
         id: 1,
+        title: "OPD & Emergency Hours",
         question: "OPD Timings & Emergency Hours",
         answer:
           "Morning OPD runs 09:30 AM – 01:30 PM and Evening OPD runs 05:00 PM – 08:30 PM (Mon–Sat). Emergency & Trauma care operates 24×7.",
       },
       2: {
         id: 2,
+        title: "Cashless Insurance",
         question: "Cashless Insurance & TPA Desk",
         answer:
           "We accept Star Health, HDFC ERGO, ICICI Lombard, Niva Bupa, and CGHS. Please carry your policy card and government photo ID.",
       },
       3: {
         id: 3,
+        title: "Lab & Diagnostics",
         question: "Lab Reports & Diagnostics",
         answer:
           "Pathology and ECG/X-Ray counters open at 07:30 AM on the Ground Floor. Digital reports are shared directly on WhatsApp.",
       },
       4: {
         id: 4,
+        title: "Location & Parking",
         question: "Hospital Location & Parking",
         answer:
           "CityCare Hospital, Main Station Road. Free basement parking is available for OPD patients and senior citizens.",
@@ -144,25 +183,25 @@ const TRANSLATIONS = {
   },
 
   hi: {
-    langName: "हिन्दी (Hindi)",
+    langName: "हिंदी (Hindi)",
     hospitalName: "सिटीकेयर हॉस्पिटल OPD",
     welcome:
       "*सिटीकेयर हॉस्पिटल OPD* में आपका स्वागत है।\nआज हम आपकी क्या सहायता कर सकते हैं?",
     openMenuBtn: "OPD मेनू खोलें",
     sectionServices: "अस्पताल सेवाएँ",
-    bookBtn: "OPD बुक करें",
-    myApptsBtn: "मेरी बुकिंग",
-    deskBtn: "रिसेप्शन डेस्क",
-    menuBookTitle: "OPD अपॉइंटमेंट बुक करें",
+    bookBtn: "अपॉइंटमेंट बुक करें",
+    myApptsBtn: "मेरा अपॉइंटमेंट",
+    deskBtn: "रिसेप्शन से बात करें",
+    menuBookTitle: "अपॉइंटमेंट बुक करें",
     menuBookDesc: "विशेषज्ञ डॉक्टर से 20 मिनट का परामर्श लें",
-    menuApptTitle: "मेरी बुकिंग",
+    menuApptTitle: "मेरा अपॉइंटमेंट",
     menuApptDesc: "अपॉइंटमेंट देखें, बदलें या रद्द करें",
     menuFaqTitle: "सामान्य प्रश्न (FAQ)",
     menuFaqDesc: "OPD समय, बीमा और जांच की जानकारी",
-    menuHandoffTitle: "रिसेप्शन डेस्क",
-    menuHandoffDesc: "अस्पताल प्रतिनिधि से सीधे बात करें",
+    menuHandoffTitle: "रिसेप्शन से बात करें",
+    menuHandoffDesc: "रिसेप्शन संपर्क और सहायता अनुरोध भेजें",
     menuLangTitle: "भाषा बदलें",
-    menuLangDesc: "English, हिन्दी, मराठी, ગુજરાતી चुनें",
+    menuLangDesc: "English, हिंदी, मराठी, ગુજરાતી चुनें",
 
     consultantsTitle: "OPD डॉक्टर",
     selectDateBtn: "तारीख चुनें",
@@ -171,14 +210,33 @@ const TRANSLATIONS = {
     selectTimeBtn: "समय चुनें",
     slotsSectionTitle: (dateLabel) => `स्लॉट · ${dateLabel}`,
     slotRowDesc: "20 मिनट परामर्श",
+    mainMenuBtn: "☰ मुख्य मेनू",
+    backToFaqBtn: "📋 सभी प्रश्न",
+    changeDateRowTitle: "📅 तारीख बदलें",
+    changeDateRowDesc: "दूसरी उपलब्ध तारीख चुनें",
+    changeSpecRowTitle: "🩺 विशेषज्ञता बदलें",
+    changeSpecRowDesc: "दूसरा विभाग चुनें",
+    confirmCancelBtn: "✅ हाँ, रद्द करें",
+    keepApptBtn: "↩️ बुकिंग रखें",
+    resumeBookingBtn: "↩️ बुकिंग जारी",
+    resumeBookingPrompt:
+      "आपकी अधूरी बुकिंग जानकारी सुरक्षित है। जहाँ छोड़ा था वहाँ से आगे बढ़ने के लिए नीचे *बुकिंग जारी* दबाएँ।",
+    statusConfirmed: "कन्फर्म (Confirmed)",
+    invalidInputMenu:
+      "क्षमा करें, यह समझ में नहीं आया। कृपया नीचे दिए गए मेनू से विकल्प चुनें:",
+    invalidInputChoice:
+      "कृपया ऊपर दिए गए विकल्पों में से चुनें या *मुख्य मेनू* दबाएँ।",
+    invalidLangChoice:
+      "कृपया सूची में से अपनी भाषा चुनें (English, हिंदी, मराठी, ગુજરાતી):",
     errorGeneric:
-      "⚠️ क्षमा करें, कुछ गड़बड़ हो गई। फिर से शुरू करने के लिए *MENU* लिखें।",
+      "⚠️ क्षमा करें, कुछ गड़बड़ हो गई। फिर से शुरू करने के लिए *मुख्य मेनू* दबाएँ या *MENU* लिखें।",
 
     chooseSpecialty: "आपको किस *विशेषज्ञता* के डॉक्टर चाहिए?",
     selectSpecialtyBtn: "विशेषज्ञता चुनें",
     specialtiesTitle: "विशेषज्ञता",
-    menuRowTitle: "☰ और विकल्प",
-    menuRowDesc: "मेरी बुकिंग, रिसेप्शन डेस्क",
+    specialtyRowDesc: (names) => `डॉक्टर: ${names.join(", ")}`,
+    menuRowTitle: "☰ मुख्य मेनू",
+    menuRowDesc: "मुख्य मेनू पर वापस जाएँ",
     chooseDoctorIn: (dept) => `*${dept}* में डॉक्टर चुनें:`,
     selectDoctorBtn: "डॉक्टर चुनें",
     moreTimes: "और समय ▶",
@@ -186,36 +244,49 @@ const TRANSLATIONS = {
     confirmBtn: "✅ पुष्टि करें",
     cancelBtn: "❌ रद्द करें",
     rescheduleBtn: "🔄 समय बदलें",
-    cancelBookingBtn: "❌ बुकिंग रद्द करें",
+    cancelBookingBtn: "❌ बुकिंग रद्द",
     menuBtn: "☰ मेनू",
     summary: (s) =>
-      `📝 *कृपया अपॉइंटमेंट की पुष्टि करें*\n\n• *विशेषज्ञता:* ${s.dept}\n• *डॉक्टर:* ${s.doctor}\n• *तारीख:* ${s.date}\n• *समय:* ${s.time} IST\n• *मरीज़:* ${s.name} (${s.age} वर्ष)`,
+      `📝 *कृपया अपॉइंटमेंट की पुष्टि करें*\n\n• *मरीज़:* ${s.name} (${s.age} वर्ष)\n• *विशेषज्ञता:* ${s.dept}\n• *डॉक्टर:* ${s.doctor}\n• *तारीख:* ${s.date}\n• *समय:* ${s.time} IST`,
     bookingDeclined:
-      "ठीक है, कोई अपॉइंटमेंट बुक नहीं हुआ। फिर से शुरू करने के लिए *मेनू* दबाएँ या *MENU* लिखें।",
-    rescheduleAgain: "कोई बात नहीं — दूसरी तारीख चुनें:",
-    myApptsPick: "देखने या बदलने के लिए बुकिंग चुनें:",
+      "ठीक है, कोई अपॉइंटमेंट बुक नहीं हुआ। फिर से शुरू करने के लिए *मुख्य मेनू* दबाएँ।",
+    rescheduleKeepExisting:
+      "ठीक है, कोई बदलाव नहीं किया गया। आपका मौजूदा अपॉइंटमेंट पहले की तरह सक्रिय है।",
+    rescheduleAgain: "कोई बात नहीं — कृपया नई तारीख चुनें:",
+    myApptsPick: "देखने, बदलने या रद्द करने के लिए अपॉइंटमेंट चुनें:",
     apptDetails: (a) =>
-      `📋 *अपॉइंटमेंट ${a.appointment_id}*\n\n• *मरीज़:* ${a.patient_name}\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *समय:* ${a.time} IST`,
+      `📋 *अपॉइंटमेंट ${a.appointment_id}*\n\n• *मरीज़:* ${a.patient_name}${a.patient_age ? ` (${a.patient_age} वर्ष)` : ""}\n• *विशेषज्ञता:* ${a.department}\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *समय:* ${a.time} IST\n• *स्थिति:* ${a.status}`,
+    confirmCancelPrompt: (a) =>
+      `⚠️ क्या आप वाकई अपॉइंटमेंट *${a.appointment_id}* रद्द करना चाहते हैं?\n\n• *विशेषज्ञता:* ${a.department}\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *समय:* ${a.time} IST`,
+    cancelAborted: "ठीक है, आपका अपॉइंटमेंट सुरक्षित है।",
+    alreadyConfirmed:
+      "यह अपॉइंटमेंट पहले ही कन्फर्म हो चुका है। नीचे दिए विकल्पों का उपयोग करें या मुख्य मेनू पर जाएँ।",
 
     chooseDoc: "परामर्श के लिए डॉक्टर चुनें:",
     noDocs: "अभी कोई डॉक्टर उपलब्ध नहीं हैं।",
     noDates:
-      "इस डॉक्टर के लिए अभी कोई स्लॉट उपलब्ध नहीं है। कृपया दूसरे डॉक्टर चुनें।",
+      "इस विशेषज्ञता के लिए अभी कोई स्लॉट उपलब्ध नहीं है। कृपया दूसरी विशेषज्ञता चुनें।",
     noSlotsDoc: (name, dept) =>
       `*${name}* (${dept}) के लिए अभी कोई स्लॉट उपलब्ध नहीं है। कृपया दूसरे डॉक्टर चुनें।`,
     chooseDate: "उपलब्ध OPD तारीख चुनें:",
     selectDateBody: (fee) =>
       `परामर्श शुल्क: *₹${fee}*\nकृपया उपलब्ध OPD तारीख चुनें:`,
+    selectSpecialtyDateBody: (deptLabel) =>
+      `*${deptLabel}* के लिए उपलब्ध OPD तारीखें:\nकृपया एक तारीख चुनें:`,
     noSlots: "इस तारीख पर कोई स्लॉट शेष नहीं है। कृपया दूसरी तारीख चुनें।",
     slotsOnHeader: (date) => `OPD स्लॉट · ${date}`,
     chooseSlotBody: (docName) =>
       `*${docName}* के साथ उपलब्ध 20 मिनट का समय चुनें:`,
+    chooseSpecialtySlotBody: (deptLabel, dateLabel) =>
+      `*${deptLabel}* · *${dateLabel}* के लिए उपलब्ध 20 मिनट के स्लॉट (हर समय के नीचे डॉक्टर का नाम है):`,
     chooseTime: "परामर्श का समय चुनें:",
     askName: "कृपया *मरीज़ का पूरा नाम* लिखें:",
+    invalidName:
+      "कृपया सही पूरा नाम लिखें (कम से कम 2 अक्षर, केवल अंक नहीं):",
     askAge: "कृपया *मरीज़ की उम्र* लिखें (जैसे 34):",
     invalidAge: "कृपया 1 से 110 के बीच सही उम्र लिखें:",
     booked: (a) =>
-      `✅ *OPD अपॉइंटमेंट कन्फर्म हो गया*\n\n• *ID:* ${a.appointment_id}\n• *मरीज़:* ${a.patient_name} (${a.patient_age} वर्ष)\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *समय:* ${a.time} IST\n\nकृपया 15 मिनट पहले रिसेप्शन पर पहुंचें।`,
+      `✅ *सिटीकेयर हॉस्पिटल में आपका अपॉइंटमेंट सफलतापूर्वक बुक हो गया है!*\n\n• *अपॉइंटमेंट ID:* ${a.appointment_id}\n• *मरीज़:* ${a.patient_name}${a.patient_age ? ` (${a.patient_age} वर्ष)` : ""}\n• *विशेषज्ञता:* ${a.department}\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *समय:* ${a.time} IST\n• *स्थिति:* ${a.status}\n\nकृपया 15 मिनट पहले रिसेप्शन पर पहुंचें।`,
     bookingConfirmed: (apptId, name, age, docName, dept, date, time, slotId) =>
       `✅ *OPD अपॉइंटमेंट कन्फर्म हो गया*\n\n• *ID:* ${apptId}\n• *मरीज़:* ${name} (${age} वर्ष)\n• *डॉक्टर:* ${docName} (${dept})\n• *तारीख:* ${date}\n• *समय:* ${time} IST (स्लॉट ${slotId})\n\nकृपया 15 मिनट पहले रिसेप्शन पर पहुंचें।`,
     slotTaken: "⚠️ यह स्लॉट अभी बुक हो गया है। कृपया दूसरा समय चुनें।",
@@ -227,18 +298,21 @@ const TRANSLATIONS = {
     noAppts: "इस नंबर पर कोई सक्रिय OPD अपॉइंटमेंट नहीं है।",
     apptNotFound: "⚠️ अपॉइंटमेंट ID नहीं मिली या पहले ही रद्द हो चुकी है।",
     apptCancelled: (id, doc, date, time) =>
-      `❌ *${doc}* के साथ अपॉइंटमेंट *${id}* (${date}, ${time} IST) रद्द कर दिया गया है।`,
+      `❌ *${doc}* के साथ अपॉइंटमेंट *${id}* (${date}, ${time} IST) रद्द कर दिया गया है और स्लॉट खाली कर दिया गया है।`,
     rescheduleStarted: (id, doc) =>
       `🔄 पिछली बुकिंग *${id}* रद्द कर दी गई है। कृपया *${doc}* के लिए नई तारीख चुनें:`,
+    rescheduleFlowStarted: (id, deptLabel) =>
+      `🔄 अपॉइंटमेंट *${id}* (*${deptLabel}*) का समय बदलने के लिए नई तारीख चुनें (नया स्लॉट कन्फर्म होने तक पुराना अपॉइंटमेंट सक्रिय रहेगा):`,
     activeList: (list) =>
       `📋 *आपकी आगामी बुकिंग:*\n\n${list.map((b, i) => `${i + 1}. *${b.appointment_id}* — ${b.patient_name}\n   ${b.doctor_name} · ${b.date} (${b.time})`).join("\n\n")}`,
-    askDesk:
-      "कृपया *रिसेप्शन डेस्क* के लिए अपना प्रश्न लिखें, हमारे प्रतिनिधि शीघ्र संपर्क करेंगे:",
-    deskLogged: "✅ आपका संदेश रिसेप्शन डेस्क को भेज दिया गया है।",
+    askDesk: (phone, hours) =>
+      `📞 *सिटीकेयर रिसेप्शन डेस्क*\n\n• *हेल्पलाइन:* ${phone}\n• *समय:* ${hours}\n\nआप सीधे कॉल कर सकते हैं या नीचे अपना प्रश्न लिखें — इसे हमारे रिसेप्शन कोऑर्डिनेटर की कतार में भेज दिया जाएगा (अभी चैट में कोई लाइव एजेंट जुड़ा नहीं है)।`,
+    deskLogged: (phone, hours) =>
+      `✅ आपका संदेश *रिसेप्शन डेस्क* कतार में दर्ज कर लिया गया है। हमारे प्रतिनिधि शीघ्र संपर्क करेंगे।\n\nतत्काल सहायता के लिए *${phone}* (${hours}) पर कॉल करें।`,
     handoffConnected:
       "✅ आपका संदेश *रिसेप्शन डेस्क* को भेज दिया गया है। हमारे प्रतिनिधि शीघ्र उत्तर देंगे।",
     resumeBotBtn: "OPD मेनू पर वापस जाएं",
-    langChanged: "भाषा *हिन्दी* चुनी गई है।",
+    langChanged: "भाषा *हिंदी* चुनी गई है।",
     faqHeader: "सिटीकेयर हॉस्पिटल — मरीज़ मार्गदर्शिका",
     faqBody: "तत्काल जानकारी के लिए नीचे दिया गया विषय चुनें:",
     viewFaqsBtn: "विषय देखें",
@@ -251,24 +325,28 @@ const TRANSLATIONS = {
     faqs: {
       1: {
         id: 1,
+        title: "OPD व इमरजेंसी समय",
         question: "OPD समय और इमरजेंसी सेवाएं",
         answer:
           "सुबह OPD 09:30 AM – 01:30 PM और शाम OPD 05:00 PM – 08:30 PM (सोम–शनि) चलती है। इमरजेंसी सेवा 24×7 उपलब्ध है।",
       },
       2: {
         id: 2,
+        title: "कैशलेस बीमा व TPA",
         question: "कैशलेस बीमा और TPA डेस्क",
         answer:
           "हमारे यहाँ Star Health, HDFC ERGO, ICICI Lombard, Niva Bupa और CGHS स्वीकार किए जाते हैं। कृपया पॉलिसी कार्ड और फोटो ID साथ लाएं।",
       },
       3: {
         id: 3,
+        title: "लैब रिपोर्ट व जांच",
         question: "लैब रिपोर्ट और जांच",
         answer:
           "पैथोलॉजी और ECG/X-Ray काउंटर ग्राउंड फ्लोर पर सुबह 07:30 AM से खुलते हैं। डिजिटल रिपोर्ट सीधे WhatsApp पर भेजी जाती हैं।",
       },
       4: {
         id: 4,
+        title: "पता और पार्किंग",
         question: "अस्पताल का पता और पार्किंग",
         answer:
           "सिटीकेयर हॉस्पिटल, मेन स्टेशन रोड। OPD मरीज़ों और वरिष्ठ नागरिकों के लिए निःशुल्क बेसमेंट पार्किंग उपलब्ध है।",
@@ -283,19 +361,19 @@ const TRANSLATIONS = {
       "*सिटीकेअर हॉस्पिटल OPD* मध्ये आपले स्वागत आहे.\nआज आम्ही आपली काय मदत करू शकतो?",
     openMenuBtn: "OPD मेनू उघडा",
     sectionServices: "रुग्णालय सेवा",
-    bookBtn: "OPD बुक करा",
-    myApptsBtn: "माझे बुकिंग",
-    deskBtn: "रिसेप्शन डेस्क",
-    menuBookTitle: "OPD अपॉइंटमेंट बुक करा",
+    bookBtn: "अपॉइंटमेंट बुक करा",
+    myApptsBtn: "माझी अपॉइंटमेंट",
+    deskBtn: "रिसेप्शनशी बोला",
+    menuBookTitle: "अपॉइंटमेंट बुक करा",
     menuBookDesc: "तज्ञ डॉक्टरांचा २० मिनिटांचा सल्ला घ्या",
-    menuApptTitle: "माझे बुकिंग",
+    menuApptTitle: "माझी अपॉइंटमेंट",
     menuApptDesc: "अपॉइंटमेंट पहा, बदला किंवा रद्द करा",
     menuFaqTitle: "नेहमीचे प्रश्न (FAQ)",
     menuFaqDesc: "OPD वेळा, विमा आणि तपासणी माहिती",
-    menuHandoffTitle: "रिसेप्शन डेस्क",
-    menuHandoffDesc: "रुग्णालय प्रतिनिधीशी थेट संपर्क साधा",
+    menuHandoffTitle: "रिसेप्शनशी बोला",
+    menuHandoffDesc: "रिसेप्शन संपर्क आणि मदतीची विनंती पाठवा",
     menuLangTitle: "भाषा बदला",
-    menuLangDesc: "English, हिन्दी, मराठी, ગુજરાતી निवडा",
+    menuLangDesc: "English, हिंदी, मराठी, ગુજરાતી निवडा",
 
     consultantsTitle: "OPD डॉक्टर",
     selectDateBtn: "तारीख निवडा",
@@ -304,14 +382,33 @@ const TRANSLATIONS = {
     selectTimeBtn: "वेळ निवडा",
     slotsSectionTitle: (dateLabel) => `स्लॉट · ${dateLabel}`,
     slotRowDesc: "२० मिनिटे सल्ला",
+    mainMenuBtn: "☰ मुख्य मेनू",
+    backToFaqBtn: "📋 सर्व प्रश्न",
+    changeDateRowTitle: "📅 तारीख बदला",
+    changeDateRowDesc: "दुसरी उपलब्ध तारीख निवडा",
+    changeSpecRowTitle: "🩺 विशेषज्ञता बदला",
+    changeSpecRowDesc: "दुसरा विभाग निवडा",
+    confirmCancelBtn: "✅ हो, रद्द करा",
+    keepApptBtn: "↩️ बुकिंग ठेवा",
+    resumeBookingBtn: "↩️ बुकिंग पुढे",
+    resumeBookingPrompt:
+      "तुमची अपूर्ण बुकिंग माहिती जतन आहे. जिथे थांबलात तिथून पुढे जाण्यासाठी खाली *बुकिंग पुढे* दाबा.",
+    statusConfirmed: "निश्चित (Confirmed)",
+    invalidInputMenu:
+      "क्षमस्व, हे समजले नाही. कृपया खालील मेनूमधून पर्याय निवडा:",
+    invalidInputChoice:
+      "कृपया वरील यादीतून किंवा बटणांतून पर्याय निवडा किंवा *मुख्य मेनू* दाबा.",
+    invalidLangChoice:
+      "कृपया यादीतून भाषा निवडा (English, हिंदी, मराठी, ગુજરાતી):",
     errorGeneric:
-      "⚠️ क्षमस्व, काहीतरी चूक झाली. पुन्हा सुरू करण्यासाठी *MENU* टाइप करा.",
+      "⚠️ क्षमस्व, काहीतरी चूक झाली. पुन्हा सुरू करण्यासाठी *मुख्य मेनू* दाबा किंवा *MENU* टाइप करा.",
 
     chooseSpecialty: "तुम्हाला कोणत्या *विशेषज्ञतेचे* डॉक्टर हवे आहेत?",
     selectSpecialtyBtn: "विशेषज्ञता निवडा",
     specialtiesTitle: "विशेषज्ञता",
-    menuRowTitle: "☰ आणखी पर्याय",
-    menuRowDesc: "माझे बुकिंग, रिसेप्शन डेस्क",
+    specialtyRowDesc: (names) => `डॉक्टर: ${names.join(", ")}`,
+    menuRowTitle: "☰ मुख्य मेनू",
+    menuRowDesc: "मुख्य मेनूकडे परत जा",
     chooseDoctorIn: (dept) => `*${dept}* मधील डॉक्टर निवडा:`,
     selectDoctorBtn: "डॉक्टर निवडा",
     moreTimes: "आणखी वेळा ▶",
@@ -319,36 +416,49 @@ const TRANSLATIONS = {
     confirmBtn: "✅ निश्चित करा",
     cancelBtn: "❌ रद्द करा",
     rescheduleBtn: "🔄 वेळ बदला",
-    cancelBookingBtn: "❌ बुकिंग रद्द करा",
+    cancelBookingBtn: "❌ अपॉइंटमेंट रद्द",
     menuBtn: "☰ मेनू",
     summary: (s) =>
-      `📝 *कृपया अपॉइंटमेंट निश्चित करा*\n\n• *विशेषज्ञता:* ${s.dept}\n• *डॉक्टर:* ${s.doctor}\n• *तारीख:* ${s.date}\n• *वेळ:* ${s.time} IST\n• *रुग्ण:* ${s.name} (${s.age} वर्षे)`,
+      `📝 *कृपया अपॉइंटमेंट निश्चित करा*\n\n• *रुग्ण:* ${s.name} (${s.age} वर्षे)\n• *विशेषज्ञता:* ${s.dept}\n• *डॉक्टर:* ${s.doctor}\n• *तारीख:* ${s.date}\n• *वेळ:* ${s.time} IST`,
     bookingDeclined:
-      "ठीक आहे, कोणतीही अपॉइंटमेंट बुक झाली नाही. पुन्हा सुरू करण्यासाठी *मेनू* दाबा किंवा *MENU* टाइप करा.",
-    rescheduleAgain: "काही हरकत नाही — दुसरी तारीख निवडा:",
-    myApptsPick: "पाहण्यासाठी किंवा बदलण्यासाठी बुकिंग निवडा:",
+      "ठीक आहे, कोणतीही अपॉइंटमेंट बुक झाली नाही. पुन्हा सुरू करण्यासाठी *मुख्य मेनू* दाबा.",
+    rescheduleKeepExisting:
+      "ठीक आहे, कोणताही बदल केला नाही. तुमची आधीची निश्चित अपॉइंटमेंट कायम आहे.",
+    rescheduleAgain: "काही हरकत नाही — कृपया नवीन तारीख निवडा:",
+    myApptsPick: "पाहण्यासाठी, बदलण्यासाठी किंवा रद्द करण्यासाठी बुकिंग निवडा:",
     apptDetails: (a) =>
-      `📋 *अपॉइंटमेंट ${a.appointment_id}*\n\n• *रुग्ण:* ${a.patient_name}\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *वेळ:* ${a.time} IST`,
+      `📋 *अपॉइंटमेंट ${a.appointment_id}*\n\n• *रुग्ण:* ${a.patient_name}${a.patient_age ? ` (${a.patient_age} वर्षे)` : ""}\n• *विशेषज्ञता:* ${a.department}\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *वेळ:* ${a.time} IST\n• *स्थिती:* ${a.status}`,
+    confirmCancelPrompt: (a) =>
+      `⚠️ तुम्हाला खरोखर अपॉइंटमेंट *${a.appointment_id}* रद्द करायची आहे का?\n\n• *विशेषज्ञता:* ${a.department}\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *वेळ:* ${a.time} IST`,
+    cancelAborted: "ठीक आहे, तुमची अपॉइंटमेंट निश्चित राहिली आहे.",
+    alreadyConfirmed:
+      "ही अपॉइंटमेंट आधीच निश्चित झाली आहे. खालील पर्याय वापरा किंवा मुख्य मेनूवर जा.",
 
     chooseDoc: "तपासणीसाठी डॉक्टर निवडा:",
     noDocs: "सध्या कोणतेही डॉक्टर उपलब्ध नाहीत.",
     noDates:
-      "या डॉक्टरांसाठी सध्या स्लॉट उपलब्ध नाहीत. कृपया दुसरे डॉक्टर निवडा.",
+      "या विशेषज्ञतेसाठी सध्या स्लॉट उपलब्ध नाहीत. कृपया दुसरी विशेषज्ञता निवडा.",
     noSlotsDoc: (name, dept) =>
       `*${name}* (${dept}) यांच्यासाठी सध्या स्लॉट उपलब्ध नाहीत. कृपया दुसरे डॉक्टर निवडा.`,
     chooseDate: "उपलब्ध OPD तारीख निवडा:",
     selectDateBody: (fee) =>
       `तपासणी शुल्क: *₹${fee}*\nकृपया उपलब्ध OPD तारीख निवडा:`,
+    selectSpecialtyDateBody: (deptLabel) =>
+      `*${deptLabel}* साठी उपलब्ध OPD तारखा:\nकृपया एक तारीख निवडा:`,
     noSlots: "या तारखेला कोणतेही स्लॉट शिल्लक नाहीत. कृपया दुसरी तारीख निवडा.",
     slotsOnHeader: (date) => `OPD स्लॉट · ${date}`,
     chooseSlotBody: (docName) =>
       `*${docName}* यांच्यासोबत उपलब्ध २० मिनिटांची वेळ निवडा:`,
+    chooseSpecialtySlotBody: (deptLabel, dateLabel) =>
+      `*${deptLabel}* · *${dateLabel}* साठी उपलब्ध २० मिनिटांची वेळ (प्रत्येक वेळेखाली डॉक्टरांचे नाव आहे):`,
     chooseTime: "तपासणीची वेळ निवडा:",
     askName: "कृपया *रुग्णाचे पूर्ण नाव* टाइप करा:",
+    invalidName:
+      "कृपया वैध पूर्ण नाव टाइप करा (किमान २ अक्षरे, फक्त अंक नकोत):",
     askAge: "कृपया *रुग्णाचे वय* टाइप करा (उदा. 34):",
     invalidAge: "कृपया १ ते ११० दरम्यान योग्य वय टाका:",
     booked: (a) =>
-      `✅ *OPD अपॉइंटमेंट निश्चित झाली*\n\n• *ID:* ${a.appointment_id}\n• *रुग्ण:* ${a.patient_name} (${a.patient_age} वर्षे)\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *वेळ:* ${a.time} IST\n\nकृपया १५ मिनिटे आधी रिसेप्शनवर यावे.`,
+      `✅ *सिटीकेअर हॉस्पिटलमध्ये तुमची अपॉइंटमेंट यशस्वीरित्या बुक झाली आहे!*\n\n• *अपॉइंटमेंट ID:* ${a.appointment_id}\n• *रुग्ण:* ${a.patient_name}${a.patient_age ? ` (${a.patient_age} वर्षे)` : ""}\n• *विशेषज्ञता:* ${a.department}\n• *डॉक्टर:* ${a.doctor_name}\n• *तारीख:* ${a.date}\n• *वेळ:* ${a.time} IST\n• *स्थिती:* ${a.status}\n\nकृपया १५ मिनिटे आधी रिसेप्शनवर यावे.`,
     bookingConfirmed: (apptId, name, age, docName, dept, date, time, slotId) =>
       `✅ *OPD अपॉइंटमेंट निश्चित झाली*\n\n• *ID:* ${apptId}\n• *रुग्ण:* ${name} (${age} वर्षे)\n• *डॉक्टर:* ${docName} (${dept})\n• *तारीख:* ${date}\n• *वेळ:* ${time} IST (स्लॉट ${slotId})\n\nकृपया १५ मिनिटे आधी रिसेप्शनवर यावे.`,
     slotTaken: "⚠️ हा स्लॉट आत्ताच बुक झाला आहे. कृपया दुसरी वेळ निवडा.",
@@ -360,13 +470,17 @@ const TRANSLATIONS = {
     noAppts: "या नंबरवर कोणतीही सक्रिय OPD अपॉइंटमेंट नाही.",
     apptNotFound: "⚠️ अपॉइंटमेंट ID सापडली नाही किंवा आधीच रद्द झाली आहे.",
     apptCancelled: (id, doc, date, time) =>
-      `❌ *${doc}* यांच्यासोबतची अपॉइंटमेंट *${id}* (${date}, ${time} IST) रद्द करण्यात आली आहे.`,
+      `❌ *${doc}* यांच्यासोबतची अपॉइंटमेंट *${id}* (${date}, ${time} IST) रद्द करण्यात आली आहे आणि स्लॉट मोकळा केला आहे.`,
     rescheduleStarted: (id, doc) =>
       `🔄 मागील बुकिंग *${id}* रद्द केले आहे. कृपया *${doc}* यांच्यासाठी नवीन तारीख निवडा:`,
+    rescheduleFlowStarted: (id, deptLabel) =>
+      `🔄 अपॉइंटमेंट *${id}* (*${deptLabel}*) ची वेळ बदलण्यासाठी नवीन तारीख निवडा (नवीन वेळ निश्चित करेपर्यंत जुनी अपॉइंटमेंट कायम राहील):`,
     activeList: (list) =>
       `📋 *तुमचे आगामी बुकिंग:*\n\n${list.map((b, i) => `${i + 1}. *${b.appointment_id}* — ${b.patient_name}\n   ${b.doctor_name} · ${b.date} (${b.time})`).join("\n\n")}`,
-    askDesk: "कृपया *रिसेप्शन डेस्क* साठी तुमचा प्रश्न टाइप करा:",
-    deskLogged: "✅ तुमचा संदेश रिसेप्शन डेस्ककडे पाठवला आहे.",
+    askDesk: (phone, hours) =>
+      `📞 *सिटीकेअर रिसेप्शन डेस्क*\n\n• *हेल्पलाइन:* ${phone}\n• *वेळ:* ${hours}\n\nतुम्ही थेट कॉल करू शकता किंवा खाली तुमचा प्रश्न टाइप करा — तो आमच्या रिसेप्शन टीमकडे पाठवला जाईल (सध्या चॅटमध्ये थेट एजंट जोडलेला नाही).`,
+    deskLogged: (phone, hours) =>
+      `✅ तुमची विनंती आमच्या *रिसेप्शन डेस्क* रांगेत नोंदवली आहे. आमचे प्रतिनिधी लवकरच संपर्क साधतील.\n\nतातडीच्या मदतीसाठी *${phone}* (${hours}) वर कॉल करा.`,
     handoffConnected:
       "✅ तुमचा संदेश *रिसेप्शन डेस्क* कडे पाठवला आहे. आमचे प्रतिनिधी लवकरच उत्तर देतील.",
     resumeBotBtn: "OPD मेनूकडे परत जा",
@@ -383,24 +497,28 @@ const TRANSLATIONS = {
     faqs: {
       1: {
         id: 1,
+        title: "OPD व आपत्कालीन वेळा",
         question: "OPD वेळा आणि आपत्कालीन सेवा",
         answer:
           "सकाळी OPD 09:30 AM – 01:30 PM आणि संध्याकाळी OPD 05:00 PM – 08:30 PM (सोम–शनि) सुरू असते. आपत्कालीन विभाग २४×७ सुरू आहे.",
       },
       2: {
         id: 2,
+        title: "कॅशलेस विमा व TPA",
         question: "कॅशलेस विमा आणि TPA डेस्क",
         answer:
           "Star Health, HDFC ERGO, ICICI Lombard, Niva Bupa आणि CGHS विमा स्वीकारले जातात. कृपया पॉलिसी कार्ड आणि ओळखपत्र सोबत आणा.",
       },
       3: {
         id: 3,
+        title: "लॅब रिपोर्ट व तपासणी",
         question: "लॅब रिपोर्ट्स आणि तपासण्या",
         answer:
           "तळमजल्यावरील पॅथॉलॉजी आणि ECG/X-Ray काउंटर सकाळी 07:30 AM वाजता उघडतात. डिजिटल रिपोर्ट थेट WhatsApp वर पाठवले जातात.",
       },
       4: {
         id: 4,
+        title: "पत्ता आणि पार्किंग",
         question: "रुग्णालयाचा पत्ता आणि पार्किंग",
         answer:
           "सिटीकेअर हॉस्पिटल, मेन स्टेशन रोड. OPD रुग्ण आणि ज्येष्ठ नागरिकांसाठी मोफत बेसमेंट पार्किंग उपलब्ध आहे.",
@@ -415,19 +533,19 @@ const TRANSLATIONS = {
       "*સિટીકેર હોસ્પિટલ OPD* માં આપનું સ્વાગત છે.\nઆજે અમે આપની શું મદદ કરી શકીએ?",
     openMenuBtn: "OPD મેનુ ખોલો",
     sectionServices: "હોસ્પિટલ સેવાઓ",
-    bookBtn: "OPD બુક કરો",
-    myApptsBtn: "મારું બુકિંગ",
+    bookBtn: "એપોઇન્ટમેન્ટ બુક કરો",
+    myApptsBtn: "મારી એપોઇન્ટમેન્ટ",
     deskBtn: "રિસેપ્શન ડેસ્ક",
-    menuBookTitle: "OPD એપોઇન્ટમેન્ટ બુક કરો",
+    menuBookTitle: "એપોઇન્ટમેન્ટ બુક કરો",
     menuBookDesc: "નિષ્ણાત ડૉક્ટર સાથે ૨૦ મિનિટની તપાસ બુક કરો",
-    menuApptTitle: "મારું બુકિંગ",
+    menuApptTitle: "મારી એપોઇન્ટમેન્ટ",
     menuApptDesc: "એપોઇન્ટમેન્ટ જુઓ, બદલો અથવા રદ કરો",
     menuFaqTitle: "સામાન્ય પ્રશ્નો (FAQ)",
     menuFaqDesc: "OPD સમય, વીમો અને લેબ રિપોર્ટની માહિતી",
-    menuHandoffTitle: "રિસેપ્શન ડેસ્ક",
-    menuHandoffDesc: "હોસ્પિટલ પ્રતિનિધિ સાથે સીધી વાત કરો",
+    menuHandoffTitle: "રિસેપ્શન સાથે વાત કરો",
+    menuHandoffDesc: "રિસેપ્શન સંપર્ક અને મદદની વિનંતી મોકલો",
     menuLangTitle: "ભાષા બદલો",
-    menuLangDesc: "English, हिन्दी, मराठी, ગુજરાતી પસંદ કરો",
+    menuLangDesc: "English, हिंदी, मराठी, ગુજરાતી પસંદ કરો",
 
     consultantsTitle: "OPD ડૉક્ટર",
     selectDateBtn: "તારીખ પસંદ કરો",
@@ -436,13 +554,33 @@ const TRANSLATIONS = {
     selectTimeBtn: "સમય પસંદ કરો",
     slotsSectionTitle: (dateLabel) => `સ્લોટ · ${dateLabel}`,
     slotRowDesc: "૨૦ મિનિટ તપાસ",
-    errorGeneric: "⚠️ માફ કરશો, કંઈક ભૂલ થઈ. ફરી શરૂ કરવા માટે *MENU* લખો.",
+    mainMenuBtn: "☰ મુખ્ય મેનુ",
+    backToFaqBtn: "📋 બધા પ્રશ્નો",
+    changeDateRowTitle: "📅 તારીખ બદલો",
+    changeDateRowDesc: "બીજી ઉપલબ્ધ તારીખ પસંદ કરો",
+    changeSpecRowTitle: "🩺 વિશેષતા બદલો",
+    changeSpecRowDesc: "બીજો વિભાગ પસંદ કરો",
+    confirmCancelBtn: "✅ હા, રદ કરો",
+    keepApptBtn: "↩️ બુકિંગ રાખો",
+    resumeBookingBtn: "↩️ બુકિંગ ચાલુ",
+    resumeBookingPrompt:
+      "તમારી અધૂરી બુકિંગ વિગતો સાચવેલી છે. જ્યાંથી છોડ્યું હતું ત્યાંથી આગળ વધવા નીચે *બુકિંગ ચાલુ* દબાવો.",
+    statusConfirmed: "કન્ફર્મ (Confirmed)",
+    invalidInputMenu:
+      "માફ કરશો, તે સમજાયું નહીં. કૃપા કરીને નીચેના મેનુમાંથી વિકલ્પ પસંદ કરો:",
+    invalidInputChoice:
+      "કૃપા કરીને ઉપરના વિકલ્પોમાંથી પસંદ કરો અથવા *મુખ્ય મેનુ* દબાવો.",
+    invalidLangChoice:
+      "કૃપા કરીને સૂચિમાંથી ભાષા પસંદ કરો (English, हिंदी, मराठी, ગુજરાતી):",
+    errorGeneric:
+      "⚠️ માફ કરશો, કંઈક ભૂલ થઈ. ફરી શરૂ કરવા માટે *મુખ્ય મેનુ* દબાવો અથવા *MENU* લખો.",
 
     chooseSpecialty: "તમને કયા *વિશેષતાના* ડૉક્ટર જોઈએ છે?",
     selectSpecialtyBtn: "વિશેષતા પસંદ કરો",
     specialtiesTitle: "વિશેષતા",
-    menuRowTitle: "☰ વધુ વિકલ્પો",
-    menuRowDesc: "મારું બુકિંગ, રિસેપ્શન ડેસ્ક",
+    specialtyRowDesc: (names) => `ડૉક્ટર: ${names.join(", ")}`,
+    menuRowTitle: "☰ મુખ્ય મેનુ",
+    menuRowDesc: "મુખ્ય મેનુ પર પાછા જાઓ",
     chooseDoctorIn: (dept) => `*${dept}* માં ડૉક્ટર પસંદ કરો:`,
     selectDoctorBtn: "ડૉક્ટર પસંદ કરો",
     moreTimes: "વધુ સમય ▶",
@@ -453,33 +591,46 @@ const TRANSLATIONS = {
     cancelBookingBtn: "❌ બુકિંગ રદ કરો",
     menuBtn: "☰ મેનુ",
     summary: (s) =>
-      `📝 *કૃપા કરીને એપોઇન્ટમેન્ટ કન્ફર્મ કરો*\n\n• *વિશેષતા:* ${s.dept}\n• *ડૉક્ટર:* ${s.doctor}\n• *તારીખ:* ${s.date}\n• *સમય:* ${s.time} IST\n• *દર્દી:* ${s.name} (${s.age} વર્ષ)`,
+      `📝 *કૃપા કરીને એપોઇન્ટમેન્ટ કન્ફર્મ કરો*\n\n• *દર્દી:* ${s.name} (${s.age} વર્ષ)\n• *વિશેષતા:* ${s.dept}\n• *ડૉક્ટર:* ${s.doctor}\n• *તારીખ:* ${s.date}\n• *સમય:* ${s.time} IST`,
     bookingDeclined:
-      "ઠીક છે, કોઈ એપોઇન્ટમેન્ટ બુક થઈ નથી. ફરી શરૂ કરવા *મેનુ* દબાવો અથવા *MENU* લખો.",
-    rescheduleAgain: "કોઈ વાંધો નથી — બીજી તારીખ પસંદ કરો:",
-    myApptsPick: "જોવા અથવા બદલવા માટે બુકિંગ પસંદ કરો:",
+      "ઠીક છે, કોઈ એપોઇન્ટમેન્ટ બુક થઈ નથી. ફરી શરૂ કરવા *મુખ્ય મેનુ* દબાવો.",
+    rescheduleKeepExisting:
+      "ઠીક છે, કોઈ ફેરફાર કર્યો નથી. તમારી હાલની કન્ફર્મ એપોઇન્ટમેન્ટ ચાલુ રહેશે.",
+    rescheduleAgain: "કોઈ વાંધો નથી — કૃપા કરીને નવી તારીખ પસંદ કરો:",
+    myApptsPick: "જોવા, બદલવા અથવા રદ કરવા માટે બુકિંગ પસંદ કરો:",
     apptDetails: (a) =>
-      `📋 *એપોઇન્ટમેન્ટ ${a.appointment_id}*\n\n• *દર્દી:* ${a.patient_name}\n• *ડૉક્ટર:* ${a.doctor_name}\n• *તારીખ:* ${a.date}\n• *સમય:* ${a.time} IST`,
+      `📋 *એપોઇન્ટમેન્ટ ${a.appointment_id}*\n\n• *દર્દી:* ${a.patient_name}${a.patient_age ? ` (${a.patient_age} વર્ષ)` : ""}\n• *વિશેષતા:* ${a.department}\n• *ડૉક્ટર:* ${a.doctor_name}\n• *તારીખ:* ${a.date}\n• *સમય:* ${a.time} IST\n• *સ્થિતિ:* ${a.status}`,
+    confirmCancelPrompt: (a) =>
+      `⚠️ શું તમે ખરેખર એપોઇન્ટમેન્ટ *${a.appointment_id}* રદ કરવા માંગો છો?\n\n• *વિશેષતા:* ${a.department}\n• *ડૉક્ટર:* ${a.doctor_name}\n• *તારીખ:* ${a.date}\n• *સમય:* ${a.time} IST`,
+    cancelAborted: "ઠીક છે, તમારી એપોઇન્ટમેન્ટ કન્ફર્મ જ રહેશે.",
+    alreadyConfirmed:
+      "આ એપોઇન્ટમેન્ટ પહેલેથી જ કન્ફર્મ થઈ ગઈ છે. નીચેના વિકલ્પો વાપરો અથવા મુખ્ય મેનુ પર જાઓ.",
 
     chooseDoc: "તપાસ માટે ડૉક્ટર પસંદ કરો:",
     noDocs: "હાલમાં કોઈ ડૉક્ટર ઉપલબ્ધ નથી.",
     noDates:
-      "આ ડૉક્ટર માટે હાલમાં કોઈ સ્લોટ ઉપલબ્ધ નથી. કૃપા કરીને બીજા ડૉક્ટર પસંદ કરો.",
+      "આ વિશેષતા માટે હાલમાં કોઈ સ્લોટ ઉપલબ્ધ નથી. કૃપા કરીને બીજી વિશેષતા પસંદ કરો.",
     noSlotsDoc: (name, dept) =>
       `*${name}* (${dept}) માટે હાલમાં કોઈ સ્લોટ ઉપલબ્ધ નથી. કૃપા કરીને બીજા ડૉક્ટર પસંદ કરો.`,
     chooseDate: "ઉપલબ્ધ OPD તારીખ પસંદ કરો:",
     selectDateBody: (fee) =>
       `તપાસ ફી: *₹${fee}*\nકૃપા કરીને ઉપલબ્ધ OPD તારીખ પસંદ કરો:`,
+    selectSpecialtyDateBody: (deptLabel) =>
+      `*${deptLabel}* માટે ઉપલબ્ધ OPD તારીખો:\nકૃપા કરીને એક તારીખ પસંદ કરો:`,
     noSlots: "આ તારીખે કોઈ સ્લોટ બાકી નથી. કૃપા કરીને બીજી તારીખ પસંદ કરો.",
     slotsOnHeader: (date) => `OPD સ્લોટ · ${date}`,
     chooseSlotBody: (docName) =>
       `*${docName}* સાથે ઉપલબ્ધ ૨૦ મિનિટનો સમય પસંદ કરો:`,
+    chooseSpecialtySlotBody: (deptLabel, dateLabel) =>
+      `*${deptLabel}* · *${dateLabel}* માટે ઉપલબ્ધ ૨૦ મિનિટના સ્લોટ (દરેક સમય નીચે ડૉક્ટરનું નામ છે):`,
     chooseTime: "તપાસનો સમય પસંદ કરો:",
     askName: "કૃપા કરીને *દર્દીનું પૂરું નામ* લખો:",
+    invalidName:
+      "કૃપા કરીને યોગ્ય પૂરું નામ લખો (ઓછામાં ઓછા ૨ અક્ષર, માત્ર આંકડા નહીં):",
     askAge: "કૃપા કરીને *દર્દીની ઉંમર* લખો (દા.ત. 34):",
     invalidAge: "કૃપા કરીને ૧ થી ૧૧૦ વચ્ચે યોગ્ય ઉંમર લખો:",
     booked: (a) =>
-      `✅ *OPD એપોઇન્ટમેન્ટ કન્ફર્મ થઈ ગઈ છે*\n\n• *ID:* ${a.appointment_id}\n• *દર્દી:* ${a.patient_name} (${a.patient_age} વર્ષ)\n• *ડૉક્ટર:* ${a.doctor_name}\n• *તારીખ:* ${a.date}\n• *સમય:* ${a.time} IST\n\nકૃપા કરીને ૧૫ મિનિટ વહેલા રિસેપ્શન પર પહોંચશો.`,
+      `✅ *સિટીકેર હોસ્પિટલમાં તમારી એપોઇન્ટમેન્ટ સફળતાપૂર્વક બુક થઈ ગઈ છે!*\n\n• *એપોઇન્ટમેન્ટ ID:* ${a.appointment_id}\n• *દર્દી:* ${a.patient_name}${a.patient_age ? ` (${a.patient_age} વર્ષ)` : ""}\n• *વિશેષતા:* ${a.department}\n• *ડૉક્ટર:* ${a.doctor_name}\n• *તારીખ:* ${a.date}\n• *સમય:* ${a.time} IST\n• *સ્થિતિ:* ${a.status}\n\nકૃપા કરીને ૧૫ મિનિટ વહેલા રિસેપ્શન પર પહોંચશો.`,
     bookingConfirmed: (apptId, name, age, docName, dept, date, time, slotId) =>
       `✅ *OPD એપોઇન્ટમેન્ટ કન્ફર્મ થઈ ગઈ છે*\n\n• *ID:* ${apptId}\n• *દર્દી:* ${name} (${age} વર્ષ)\n• *ડૉક્ટર:* ${docName} (${dept})\n• *તારીખ:* ${date}\n• *સમય:* ${time} IST (સ્લોટ ${slotId})\n\nકૃપા કરીને ૧૫ મિનિટ વહેલા રિસેપ્શન પર પહોંચશો.`,
     slotTaken:
@@ -493,14 +644,17 @@ const TRANSLATIONS = {
     noAppts: "આ નંબર પર કોઈ સક્રિય OPD એપોઇન્ટમેન્ટ નથી.",
     apptNotFound: "⚠️ એપોઇન્ટમેન્ટ ID મળી નથી અથવા પહેલેથી રદ થઈ ગઈ છે.",
     apptCancelled: (id, doc, date, time) =>
-      `❌ *${doc}* સાથેની એપોઇન્ટમેન્ટ *${id}* (${date}, ${time} IST) રદ કરવામાં આવી છે.`,
+      `❌ *${doc}* સાથેની એપોઇન્ટમેન્ટ *${id}* (${date}, ${time} IST) રદ કરવામાં આવી છે અને સ્લોટ ખાલી કરવામાં આવ્યો છે.`,
     rescheduleStarted: (id, doc) =>
       `🔄 અગાઉનું બુકિંગ *${id}* રદ કરવામાં આવ્યું છે. કૃપા કરીને *${doc}* માટે નવી તારીખ પસંદ કરો:`,
+    rescheduleFlowStarted: (id, deptLabel) =>
+      `🔄 એપોઇન્ટમેન્ટ *${id}* (*${deptLabel}*) નો સમય બદલવા માટે નવી તારીખ પસંદ કરો (નવો સ્લોટ કન્ફર્મ થાય ત્યાં સુધી તમારું જૂનું બુકિંગ ચાલુ રહેશે):`,
     activeList: (list) =>
       `📋 *તમારા આગામી બુકિંગ:*\n\n${list.map((b, i) => `${i + 1}. *${b.appointment_id}* — ${b.patient_name}\n   ${b.doctor_name} · ${b.date} (${b.time})`).join("\n\n")}`,
-    askDesk:
-      "કૃપા કરીને *રિસેપ્શન ડેસ્ક* માટે તમારો પ્રશ્ન લખો, અમારા પ્રતિનિધિ ટૂંક સમયમાં જવાબ આપશે:",
-    deskLogged: "✅ તમારો સંદેશ રિસેપ્શન ડેસ્કને મોકલી દેવામાં આવ્યો છે.",
+    askDesk: (phone, hours) =>
+      `📞 *સિટીકેર રિસેપ્શન ડેસ્ક*\n\n• *હેલ્પલાઇન:* ${phone}\n• *સમય:* ${hours}\n\nતમે સીધો કૉલ કરી શકો છો અથવા નીચે તમારો પ્રશ્ન લખો — તે અમારા રિસેપ્શન કોઓર્ડિનેટરને મોકલવામાં આવશે (હાલમાં આ ચેટમાં કોઈ લાઇવ એજન્ટ જોડાયેલ નથી).`,
+    deskLogged: (phone, hours) =>
+      `✅ તમારો સંદેશ *રિસેપ્શન ડેસ્ક* ની કતારમાં નોંધાયો છે. અમારા પ્રતિનિધિ ટૂંક સમયમાં સંપર્ક કરશે.\n\nતાત્કાલિક મદદ માટે *${phone}* (${hours}) પર કૉલ કરો.`,
     handoffConnected:
       "✅ તમારો સંદેશ *રિસેપ્શન ડેસ્ક* ને મોકલી દેવામાં આવ્યો છે. અમારા પ્રતિનિધિ ટૂંક સમયમાં જવાબ આપશે.",
     resumeBotBtn: "OPD મેનુ પર પાછા જાઓ",
@@ -517,24 +671,28 @@ const TRANSLATIONS = {
     faqs: {
       1: {
         id: 1,
+        title: "OPD અને ઇમરજન્સી સમય",
         question: "OPD સમય અને ઇમરજન્સી સેવાઓ",
         answer:
           "સવારે OPD 09:30 AM – 01:30 PM અને સાંજે OPD 05:00 PM – 08:30 PM (સોમ–શનિ) ચાલે છે. ઇમરજન્સી વિભાગ ૨૪×૭ કાર્યરત છે.",
       },
       2: {
         id: 2,
+        title: "કેશલેસ વીમો અને TPA",
         question: "કેશલેસ વીમો અને TPA ડેસ્ક",
         answer:
           "Star Health, HDFC ERGO, ICICI Lombard, Niva Bupa અને CGHS સ્વીકારવામાં આવે છે. કૃપા કરીને પોલિસી કાર્ડ અને ફોટો ID સાથે લાવશો.",
       },
       3: {
         id: 3,
+        title: "લેબ રિપોર્ટ અને તપાસ",
         question: "લેબ રિપોર્ટ્સ અને તપાસ",
         answer:
           "ગ્રાઉન્ડ ફ્લોર પર પેથોલોજી અને ECG/X-Ray કાઉન્ટર સવારે 07:30 AM થી ખુલે છે. ડિજિટલ રિપોર્ટ સીધા WhatsApp પર મોકલવામાં આવે છે.",
       },
       4: {
         id: 4,
+        title: "સરનામું અને પાર્કિંગ",
         question: "હોસ્પિટલનું સરનામું અને પાર્કિંગ",
         answer:
           "સિટીકેર હોસ્પિટલ, મેઈન સ્ટેશન રોડ. OPD દર્દીઓ અને વરિષ્ઠ નાગરિકો માટે મફત બેઝમેન્ટ પાર્કિંગ ઉપલબ્ધ છે.",

@@ -44,23 +44,306 @@ const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN || "";
 const PHONE_NUMBER_ID = process.env.PHONE_NUMBER_ID || "";
 const GRAPH_VERSION = process.env.GRAPH_VERSION || "v20.0";
 const META_APP_SECRET = process.env.META_APP_SECRET || ""; // optional for demo
+const RECEPTION_PHONE = process.env.RECEPTION_PHONE || "+91 22 4000 1234";
+const RECEPTION_HOURS =
+  process.env.RECEPTION_HOURS || "09:00 AM – 08:30 PM IST (Mon–Sat)";
 
-/* ---------- In-memory chat state (demo) ---------- */
+/* ---------- Conversation States & In-Memory Session Store ---------- */
+const STATES = {
+  LANGUAGE_SELECTION: "LANGUAGE_SELECTION",
+  MAIN_MENU: "MAIN_MENU",
+  FAQ_LIST: "FAQ_LIST",
+  FAQ_ANSWER: "FAQ_ANSWER",
+  APPOINTMENT_SPECIALITY: "APPOINTMENT_SPECIALITY",
+  APPOINTMENT_DATE: "APPOINTMENT_DATE",
+  APPOINTMENT_SLOT: "APPOINTMENT_SLOT",
+  PATIENT_NAME: "PATIENT_NAME",
+  PATIENT_AGE: "PATIENT_AGE",
+  BOOKING_SUMMARY: "BOOKING_SUMMARY",
+  BOOKING_CONFIRMED: "BOOKING_CONFIRMED",
+  MY_APPOINTMENT: "MY_APPOINTMENT",
+  RESCHEDULE_FLOW: "RESCHEDULE_FLOW",
+  CANCEL_CONFIRMATION: "CANCEL_CONFIRMATION",
+  RECEPTION_REQUEST: "RECEPTION_REQUEST",
+};
+
+const BOOKING_PROGRESS_STATES = new Set([
+  STATES.APPOINTMENT_SPECIALITY,
+  STATES.APPOINTMENT_DATE,
+  STATES.APPOINTMENT_SLOT,
+  STATES.PATIENT_NAME,
+  STATES.PATIENT_AGE,
+  STATES.BOOKING_SUMMARY,
+  STATES.RESCHEDULE_FLOW,
+]);
+
 const userLangs = new Map();
 const sessions = new Map();
 const SESSION_TTL_MS = 30 * 60 * 1000;
 
 function getSession(from) {
   const s = sessions.get(from);
-  if (!s) return {};
+  if (!s) return { state: null, data: {} };
   if (Date.now() - s._ts > SESSION_TTL_MS) {
     sessions.delete(from);
-    return {};
+    return { state: null, data: {} };
   }
-  return s;
+  return { state: s.state || null, data: s.data || {} };
 }
-function setSession(from, data) {
-  sessions.set(from, { ...data, _ts: Date.now() });
+
+function setSession(from, state, data = {}) {
+  sessions.set(from, { state, data, _ts: Date.now() });
+}
+
+/* ---------- Database Operations for WhatsApp Bot (Existing Schema) ---------- */
+async function dbGetSpecialties() {
+  const { rows } = await pool.query(
+    "SELECT doctor_id, name, department, fee FROM doctors ORDER BY department ASC, doctor_id ASC",
+  );
+  const byDept = new Map();
+  for (const row of rows) {
+    if (!byDept.has(row.department)) {
+      byDept.set(row.department, { dept: row.department, doctorNames: [] });
+    }
+    byDept.get(row.department).doctorNames.push(row.name);
+  }
+  return [...byDept.values()];
+}
+
+async function dbGetBookableDatesForSpecialty(dept) {
+  await ensureRollingSlots();
+  const istNow = getISTNow();
+  const { rows } = await pool.query(
+    `SELECT DISTINCT s.date, s.time
+     FROM slots s
+     JOIN doctors d ON d.doctor_id = s.doctor_id
+     WHERE d.department = $1 AND s.status = 'Free' AND s.date >= $2
+     ORDER BY s.date ASC, s.time ASC`,
+    [dept, istNow.dateStr],
+  );
+
+  const validDates = new Set();
+  for (const row of rows) {
+    if (isSlotBookableNow(row.date, row.time, istNow, 120)) {
+      validDates.add(row.date);
+    }
+  }
+  return Array.from(validDates).slice(0, 7);
+}
+
+async function dbGetBookableSlotsForSpecialtyAndDate(dept, dateStr) {
+  await ensureRollingSlots();
+  const istNow = getISTNow();
+  const { rows } = await pool.query(
+    `SELECT s.slot_id, s.doctor_id, s.date, s.time, s.status,
+            d.name AS doctor_name, d.department, d.fee
+     FROM slots s
+     JOIN doctors d ON d.doctor_id = s.doctor_id
+     WHERE d.department = $1 AND s.date = $2 AND s.status = 'Free'
+     ORDER BY s.time ASC, d.doctor_id ASC`,
+    [dept, dateStr],
+  );
+  return rows.filter((row) =>
+    isSlotBookableNow(row.date, row.time, istNow, 120),
+  );
+}
+
+async function dbGetSlotWithDoctor(slotId) {
+  const { rows } = await pool.query(
+    `SELECT s.*, d.name AS doctor_name, d.department, d.fee
+     FROM slots s
+     JOIN doctors d ON d.doctor_id = s.doctor_id
+     WHERE s.slot_id = $1`,
+    [slotId],
+  );
+  return rows[0] || null;
+}
+
+async function dbGetUpcomingBookingsByPhone(phone) {
+  const istNow = getISTNow();
+  const { rows } = await pool.query(
+    `SELECT s.*, d.name AS doctor_name, d.department, d.fee
+     FROM slots s
+     JOIN doctors d ON d.doctor_id = s.doctor_id
+     WHERE s.patient_phone = $1 AND s.status = 'Booked' AND s.date >= $2
+     ORDER BY s.date ASC, s.time ASC
+     LIMIT 10`,
+    [phone, istNow.dateStr],
+  );
+  return rows;
+}
+
+async function dbGetOwnBooking(appointmentId, phone) {
+  const { rows } = await pool.query(
+    `SELECT s.*, d.name AS doctor_name, d.department, d.fee
+     FROM slots s
+     JOIN doctors d ON d.doctor_id = s.doctor_id
+     WHERE s.appointment_id = $1 AND s.patient_phone = $2 AND s.status = 'Booked'`,
+    [appointmentId, phone],
+  );
+  return rows[0] || null;
+}
+
+async function dbCancelOwnBooking(appointmentId, phone) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query(
+      `SELECT s.*, d.name AS doctor_name, d.department
+       FROM slots s
+       JOIN doctors d ON d.doctor_id = s.doctor_id
+       WHERE s.appointment_id = $1 AND s.patient_phone = $2 AND s.status = 'Booked'
+       FOR UPDATE OF s`,
+      [appointmentId, phone],
+    );
+    const appt = rows[0];
+    if (!appt) {
+      await client.query("ROLLBACK");
+      return { ok: false, reason: "APPT_NOT_FOUND" };
+    }
+
+    await client.query(
+      `UPDATE slots
+       SET status = 'Free', appointment_id = NULL, patient_name = NULL,
+           patient_age = NULL, patient_phone = NULL, attendance_status = 'Pending'
+       WHERE slot_id = $1`,
+      [appt.slot_id],
+    );
+    await client.query("DELETE FROM followups WHERE source_slot_id = $1", [
+      appt.slot_id,
+    ]);
+    await client.query("COMMIT");
+    return { ok: true, appointment: appt };
+  } catch (err) {
+    try {
+      await client.query("ROLLBACK");
+    } catch (_) {}
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+async function dbRescheduleConfirmedBooking({
+  oldAppointmentId,
+  patientPhone,
+  newSlotId,
+}) {
+  const istNow = getISTNow();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows: existingRows } = await client.query(
+      `SELECT * FROM slots
+       WHERE appointment_id = $1 AND patient_phone = $2 AND status = 'Booked'`,
+      [oldAppointmentId, patientPhone],
+    );
+    const existing = existingRows[0];
+    if (!existing) {
+      await client.query("ROLLBACK");
+      return { ok: false, reason: "APPT_NOT_FOUND" };
+    }
+
+    const idsToLock =
+      existing.slot_id === newSlotId
+        ? [existing.slot_id]
+        : [existing.slot_id, newSlotId].sort();
+    const { rows: lockedRows } = await client.query(
+      `SELECT * FROM slots WHERE slot_id = ANY($1::varchar[]) ORDER BY slot_id ASC FOR UPDATE`,
+      [idsToLock],
+    );
+
+    const oldSlot = lockedRows.find((r) => r.slot_id === existing.slot_id);
+    const newSlot = lockedRows.find((r) => r.slot_id === newSlotId);
+
+    if (
+      !oldSlot ||
+      oldSlot.status !== "Booked" ||
+      oldSlot.appointment_id !== oldAppointmentId ||
+      oldSlot.patient_phone !== patientPhone
+    ) {
+      await client.query("ROLLBACK");
+      return { ok: false, reason: "APPT_NOT_FOUND" };
+    }
+
+    if (oldSlot.slot_id === newSlotId) {
+      if (!isSlotBookableNow(oldSlot.date, oldSlot.time, istNow, 120)) {
+        await client.query("ROLLBACK");
+        return { ok: false, reason: "LEAD_TIME_EXPIRED" };
+      }
+      await client.query("COMMIT");
+      return { ok: true, slot: oldSlot };
+    }
+
+    if (!newSlot || newSlot.status !== "Free") {
+      await client.query("ROLLBACK");
+      return { ok: false, reason: "SLOT_UNAVAILABLE" };
+    }
+    if (!isSlotBookableNow(newSlot.date, newSlot.time, istNow, 120)) {
+      await client.query("ROLLBACK");
+      return { ok: false, reason: "LEAD_TIME_EXPIRED" };
+    }
+
+    const { rows: clashRows } = await client.query(
+      `SELECT 1 FROM slots
+       WHERE patient_phone = $1 AND status = 'Booked' AND date = $2 AND time = $3 AND slot_id <> $4`,
+      [patientPhone, newSlot.date, newSlot.time, oldSlot.slot_id],
+    );
+    if (clashRows.length > 0) {
+      await client.query("ROLLBACK");
+      return { ok: false, reason: "DUPLICATE_TIME_BOOKING" };
+    }
+
+    // Release old slot first so slots_appointment_id_uidx stays unique while transferring appointment_id
+    await client.query(
+      `UPDATE slots
+       SET status = 'Free', appointment_id = NULL, patient_name = NULL,
+           patient_age = NULL, patient_phone = NULL, attendance_status = 'Pending'
+       WHERE slot_id = $1`,
+      [oldSlot.slot_id],
+    );
+    await client.query("DELETE FROM followups WHERE source_slot_id = $1", [
+      oldSlot.slot_id,
+    ]);
+
+    const { rows: updated } = await client.query(
+      `UPDATE slots
+       SET status = 'Booked',
+           appointment_id = $2,
+           patient_name = $3,
+           patient_age = $4,
+           patient_phone = $5,
+           attendance_status = 'Pending'
+       WHERE slot_id = $1
+       RETURNING *`,
+      [
+        newSlotId,
+        oldAppointmentId,
+        oldSlot.patient_name,
+        oldSlot.patient_age || null,
+        patientPhone,
+      ],
+    );
+    await client.query("COMMIT");
+    return { ok: true, slot: updated[0] };
+  } catch (err) {
+    try {
+      await client.query("ROLLBACK");
+    } catch (_) {}
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+async function dbCreateHandoff(phone, message, timeStr) {
+  const { rows } = await pool.query(
+    `INSERT INTO handoffs (phone, message, status, time)
+     VALUES ($1, $2, 'Open', $3)
+     RETURNING *`,
+    [phone, message, timeStr],
+  );
+  return rows[0];
 }
 
 /* ---------- Meta WhatsApp Cloud API Sender ---------- */
@@ -105,7 +388,7 @@ const sendButtons = (to, body, buttons) =>
       type: "button",
       body: { text: body },
       action: {
-        buttons: buttons.map(([id, title]) => ({
+        buttons: buttons.slice(0, 3).map(([id, title]) => ({
           type: "reply",
           reply: { id, title: String(title).slice(0, 20) },
         })),
@@ -137,216 +420,306 @@ const sendList = (to, { body, button, title, rows }) =>
     },
   });
 
-/* ---------- Conversation screens ---------- */
-async function sendLanguageMenu(to) {
-  return sendList(to, {
-    body: "Welcome to *CityCare Hospital* 🏥\nPlease choose your preferred language:\n\nभाषा चुनें · भाषा निवडा · ભાષા પસંદ કરો",
+/* ---------- Conversation Screens ---------- */
+async function sendLanguageMenu(from, preservedData = {}) {
+  setSession(from, STATES.LANGUAGE_SELECTION, preservedData);
+  return sendList(from, {
+    body: "Welcome to CityCare Hospital! Please select your preferred language.\n\nभाषा चुनें · भाषा निवडा · ભાષા પસંદ કરો",
     button: "Select Language",
     title: "Languages",
     rows: [
       { id: "LANG_en", title: "English", description: "Continue in English" },
-      {
-        id: "LANG_hi",
-        title: "हिन्दी (Hindi)",
-        description: "हिन्दी में आगे बढ़ें",
-      },
-      {
-        id: "LANG_mr",
-        title: "मराठी (Marathi)",
-        description: "मराठीत पुढे जा",
-      },
-      {
-        id: "LANG_gu",
-        title: "ગુજરાતી (Gujarati)",
-        description: "ગુજરાતીમાં આગળ વધો",
-      },
+      { id: "LANG_hi", title: "हिंदी", description: "हिंदी में आगे बढ़ें" },
+      { id: "LANG_mr", title: "मराठी", description: "मराठीत पुढे जा" },
+      { id: "LANG_gu", title: "ગુજરાતી", description: "ગુજરાતીમાં આગળ વધો" },
     ],
   });
 }
 
-async function sendMainMenu(to, lang) {
+// Main menu with exact 5 options: Book Appointment, FAQ, My Appointment, Talk to Reception, Change Language
+async function sendMainMenu(from, lang, preservedData = {}) {
   const t = getT(lang);
-  return sendButtons(to, t.welcome, [
-    ["ACT_BOOK", t.bookBtn],
-    ["ACT_MY_APPTS", t.myApptsBtn],
-    ["ACT_DESK", t.deskBtn],
-  ]);
+  setSession(from, STATES.MAIN_MENU, preservedData);
+  return sendList(from, {
+    body: t.welcome,
+    button: t.openMenuBtn,
+    title: t.sectionServices,
+    rows: [
+      { id: "ACT_BOOK", title: t.menuBookTitle, description: t.menuBookDesc },
+      { id: "ACT_FAQ", title: t.menuFaqTitle, description: t.menuFaqDesc },
+      {
+        id: "ACT_MY_APPTS",
+        title: t.menuApptTitle,
+        description: t.menuApptDesc,
+      },
+      {
+        id: "ACT_DESK",
+        title: t.menuHandoffTitle,
+        description: t.menuHandoffDesc,
+      },
+      { id: "ACT_LANG", title: t.menuLangTitle, description: t.menuLangDesc },
+    ],
+  });
 }
 
-// Step 2 of the flow: choose speciality
-async function sendSpecialtyList(from, lang) {
+async function sendFaqList(from, lang) {
   const t = getT(lang);
-  const { rows } = await pool.query(
-    "SELECT doctor_id, name, department FROM doctors ORDER BY department ASC, doctor_id ASC",
-  );
-  if (!rows.length) {
-    await sendText(from, t.noDocs);
-    return;
-  }
-  const byDept = new Map();
-  for (const d of rows) {
-    if (!byDept.has(d.department)) byDept.set(d.department, []);
-    byDept.get(d.department).push(d.name);
-  }
-  const specialtyRows = [...byDept.entries()]
-    .slice(0, 9)
-    .map(([dept, names]) => ({
-      id: `SPEC_${dept}`,
-      title: localizeSpecialty(lang, dept),
-      description: names.join(", "),
-    }));
-  specialtyRows.push({
+  const rows = [1, 2, 3, 4].map((id) => {
+    const faq = localizeFaq(lang, id);
+    return {
+      id: `FAQ_${faq.id}`,
+      title: faq.title || faq.question,
+      description: faq.question,
+    };
+  });
+  rows.push({
     id: "ACT_MENU",
     title: t.menuRowTitle,
     description: t.menuRowDesc,
   });
-  setSession(from, { step: "SELECT_SPECIALTY" });
-  await sendList(from, {
+  setSession(from, STATES.FAQ_LIST, {});
+  return sendList(from, {
+    body: `*${t.faqHeader}*\n${t.faqBody}`,
+    button: t.viewFaqsBtn,
+    title: t.faqSection,
+    rows,
+  });
+}
+
+// Step 1 of Booking: Select Speciality (dynamically from PostgreSQL)
+async function sendSpecialtyList(from, lang) {
+  const t = getT(lang);
+  const specialties = await dbGetSpecialties();
+  if (!specialties.length) {
+    setSession(from, STATES.MAIN_MENU, {});
+    await sendButtons(from, t.noDocs, [["ACT_MENU", t.mainMenuBtn]]);
+    return;
+  }
+  const rows = specialties.slice(0, 9).map(({ dept, doctorNames }) => ({
+    id: `SPEC_${dept}`,
+    title: localizeSpecialty(lang, dept),
+    description: t.specialtyRowDesc(doctorNames),
+  }));
+  rows.push({
+    id: "ACT_MENU",
+    title: t.menuRowTitle,
+    description: t.menuRowDesc,
+  });
+  setSession(from, STATES.APPOINTMENT_SPECIALITY, {});
+  return sendList(from, {
     body: t.chooseSpecialty,
     button: t.selectSpecialtyBtn,
     title: t.specialtiesTitle,
-    rows: specialtyRows,
+    rows,
   });
 }
 
-async function sendDoctorList(from, lang, dept) {
+// Step 2 of Booking: Select Date for Selected Speciality
+async function sendDateList(from, lang, data) {
   const t = getT(lang);
-  const { rows } = await pool.query(
-    "SELECT * FROM doctors WHERE department = $1 ORDER BY doctor_id ASC",
-    [dept],
-  );
-  await sendList(from, {
-    body: t.chooseDoctorIn(localizeSpecialty(lang, dept)),
-    button: t.selectDoctorBtn,
-    title: t.consultantsTitle,
-    rows: rows.map((d) => ({
-      id: `DOC_${d.doctor_id}`,
-      title: d.name,
-      description: `₹${d.fee}`,
-    })),
-  });
-}
-
-// Step 3 of the flow: choose date
-async function sendDateList(from, lang, session) {
-  const t = getT(lang);
-  const dates = await getBookableDatesForDoctor(session.doctorId);
+  const dates = await dbGetBookableDatesForSpecialty(data.dept);
   if (!dates.length) {
+    if (data.reschedulingAppointmentId) {
+      setSession(from, STATES.MAIN_MENU, {});
+      await sendText(from, t.noDates);
+      return sendButtons(from, t.rescheduleKeepExisting, [
+        ["ACT_MENU", t.mainMenuBtn],
+      ]);
+    }
     await sendText(from, t.noDates);
-    await sendSpecialtyList(from, lang);
-    return;
+    return sendSpecialtyList(from, lang);
   }
-  setSession(from, { ...session, step: "SELECT_DATE" });
-  const { rows: docRows } = await pool.query(
-    "SELECT fee FROM doctors WHERE doctor_id = $1",
-    [session.doctorId],
-  );
-  await sendList(from, {
-    body: docRows[0] ? t.selectDateBody(docRows[0].fee) : t.chooseDate,
+
+  const nextState = data.reschedulingAppointmentId
+    ? STATES.RESCHEDULE_FLOW
+    : STATES.APPOINTMENT_DATE;
+  setSession(from, nextState, data);
+
+  const rows = dates.map((dt) => ({
+    id: `DATE_${dt}`,
+    title: formatDateLabel(lang, dt),
+    description: t.dateRowDesc,
+  }));
+  if (!data.reschedulingAppointmentId && rows.length < 9) {
+    rows.push({
+      id: "ACT_BOOK",
+      title: t.changeSpecRowTitle,
+      description: t.changeSpecRowDesc,
+    });
+  }
+  if (rows.length < 10) {
+    rows.push({
+      id: "ACT_MENU",
+      title: t.menuRowTitle,
+      description: t.menuRowDesc,
+    });
+  }
+
+  return sendList(from, {
+    body: t.selectDateBody(localizeSpecialty(lang, data.dept)),
     button: t.selectDateBtn,
     title: t.availableDatesTitle,
-    rows: dates.map((dt) => ({
-      id: `DATE_${dt}`,
-      title: formatDateLabel(lang, dt),
-      description: t.dateRowDesc,
-    })),
+    rows,
   });
 }
 
-// Step 4: choose a time. Only slots that are still in the future (IST) are returned,
-// so a patient asking at 2:00 PM never sees slots before 2:00 PM.
-async function sendSlotList(from, lang, session, dateStr, offset = 0) {
+// Step 3 of Booking: Select Available Slot (aggregated across all doctors in the speciality, showing doctor name)
+async function sendSlotList(from, lang, data, dateStr, offset = 0) {
   const t = getT(lang);
-  const slots = await getBookableSlotsForDoctorAndDate(
-    session.doctorId,
-    dateStr,
-  );
+  const slots = await dbGetBookableSlotsForSpecialtyAndDate(data.dept, dateStr);
   if (!slots.length) {
     await sendText(from, t.noSlots);
-    await sendDateList(from, lang, session);
-    return;
+    return sendDateList(from, lang, { ...data, dateStr: undefined });
   }
-  const PAGE = 9;
-  const paged = slots.length > 10;
-  const view = paged ? slots.slice(offset, offset + PAGE) : slots;
+
+  const PAGE = 8;
+  const paged = slots.length > 9;
+  const safeOffset = offset >= slots.length ? 0 : offset;
+  const view = paged ? slots.slice(safeOffset, safeOffset + PAGE) : slots;
   const rows = view.map((s) => ({
     id: `SLOT_${s.slot_id}`,
     title: `${s.time} IST`,
-    description: t.slotRowDesc,
+    description: `${s.doctor_name} · ₹${s.fee}`,
   }));
-  if (paged && offset + PAGE < slots.length) {
+  if (paged && safeOffset + PAGE < slots.length) {
     rows.push({
-      id: `MORE_${offset + PAGE}`,
+      id: `MORE_${safeOffset + PAGE}`,
       title: t.moreTimes,
       description: t.moreTimesDesc,
     });
   }
-  setSession(from, { ...session, step: "SELECT_SLOT", dateStr });
-  await sendList(from, {
-    body: t.chooseTime,
+  if (rows.length < 10) {
+    rows.push({
+      id: "BACK_DATES",
+      title: t.changeDateRowTitle,
+      description: t.changeDateRowDesc,
+    });
+  }
+  if (rows.length < 10) {
+    rows.push({
+      id: "ACT_MENU",
+      title: t.menuRowTitle,
+      description: t.menuRowDesc,
+    });
+  }
+
+  setSession(from, STATES.APPOINTMENT_SLOT, {
+    ...data,
+    dateStr,
+    slotOffset: safeOffset,
+  });
+  return sendList(from, {
+    body: t.chooseSlotBody(
+      localizeSpecialty(lang, data.dept),
+      formatDateLabel(lang, dateStr),
+    ),
     button: t.selectTimeBtn,
     title: t.slotsSectionTitle(formatDateLabel(lang, dateStr)),
     rows,
   });
 }
 
-async function getSlotWithDoctor(slotId) {
-  const { rows } = await pool.query(
-    `SELECT s.*, d.name AS doctor_name, d.department
-     FROM slots s JOIN doctors d ON d.doctor_id = s.doctor_id
-     WHERE s.slot_id = $1`,
-    [slotId],
-  );
-  return rows[0];
-}
-
-// Final step: Confirm / Cancel / Reschedule
-async function sendSummary(from, lang, session) {
+// Step 6 of Booking: Booking Summary (Confirm / Reschedule / Cancel)
+async function sendSummary(from, lang, data) {
   const t = getT(lang);
-  const slot = await getSlotWithDoctor(session.slotId);
-  if (!slot) {
-    await sendText(from, t.errorGeneric);
-    await sendMainMenu(from, lang);
-    return;
+  const slot = await dbGetSlotWithDoctor(data.slotId);
+  if (!slot || slot.status !== "Free" || !isSlotBookableNow(slot.date, slot.time)) {
+    await sendText(from, t.slotTaken);
+    return sendDateList(from, lang, {
+      ...data,
+      slotId: undefined,
+      dateStr: undefined,
+    });
   }
-  setSession(from, { ...session, step: "CONFIRM" });
-  await sendButtons(
+  setSession(from, STATES.BOOKING_SUMMARY, data);
+  return sendButtons(
     from,
     t.summary({
       dept: localizeSpecialty(lang, slot.department),
       doctor: slot.doctor_name,
       date: slot.date,
       time: slot.time,
-      name: session.patientName,
-      age: session.patientAge,
+      name: data.patientName,
+      age: data.patientAge,
     }),
     [
       ["CONFIRM_BOOK", t.confirmBtn],
-      ["DECLINE_BOOK", t.cancelBtn],
       ["RESCHEDULE_BOOK", t.rescheduleBtn],
+      ["DECLINE_BOOK", t.cancelBtn],
     ],
   );
 }
 
-async function getOwnBooking(appointmentId, phone) {
-  const { rows } = await pool.query(
-    `SELECT s.*, d.name AS doctor_name, d.department
-     FROM slots s JOIN doctors d ON d.doctor_id = s.doctor_id
-     WHERE s.appointment_id = $1 AND s.patient_phone = $2 AND s.status = 'Booked'`,
-    [appointmentId, phone],
+async function sendAppointmentDetails(from, lang, appt) {
+  const t = getT(lang);
+  setSession(from, STATES.MY_APPOINTMENT, {
+    selectedAppointmentId: appt.appointment_id,
+  });
+  return sendButtons(
+    from,
+    t.apptDetails({
+      ...appt,
+      department: localizeSpecialty(lang, appt.department),
+      status: t.statusConfirmed,
+    }),
+    [
+      [`ACT_RESCH_${appt.appointment_id}`, t.rescheduleBtn],
+      [`ACT_CANCEL_${appt.appointment_id}`, t.cancelBookingBtn],
+      ["ACT_MENU", t.mainMenuBtn],
+    ],
   );
-  return rows[0];
 }
 
-async function releaseSlot(slotId) {
-  await pool.query(
-    `UPDATE slots
-     SET status = 'Free', appointment_id = NULL, patient_name = NULL,
-         patient_age = NULL, patient_phone = NULL, attendance_status = 'Pending'
-     WHERE slot_id = $1`,
-    [slotId],
-  );
-  await pool.query("DELETE FROM followups WHERE source_slot_id = $1", [slotId]);
+async function sendConfirmedReceipt(from, lang, appt, introText = null) {
+  const t = getT(lang);
+  const body = introText
+    ? `${introText}\n\n${t.booked({
+        ...appt,
+        department: localizeSpecialty(lang, appt.department),
+        status: t.statusConfirmed,
+      })}`
+    : t.booked({
+        ...appt,
+        department: localizeSpecialty(lang, appt.department),
+        status: t.statusConfirmed,
+      });
+  return sendButtons(from, body, [
+    ["ACT_MENU", t.mainMenuBtn],
+    [`ACT_RESCH_${appt.appointment_id}`, t.rescheduleBtn],
+    [`ACT_CANCEL_${appt.appointment_id}`, t.cancelBookingBtn],
+  ]);
+}
+
+async function resumePendingBooking(from, lang, session) {
+  const t = getT(lang);
+  const data = { ...(session.data || {}) };
+  const resumeState = data._resumeState;
+  delete data._resumeState;
+
+  if (resumeState === STATES.BOOKING_SUMMARY && data.slotId && data.patientName && data.patientAge) {
+    return sendSummary(from, lang, data);
+  }
+  if (resumeState === STATES.PATIENT_AGE && data.slotId && data.patientName) {
+    setSession(from, STATES.PATIENT_AGE, data);
+    return sendText(from, t.askAge);
+  }
+  if (resumeState === STATES.PATIENT_NAME && data.slotId) {
+    setSession(from, STATES.PATIENT_NAME, data);
+    return sendText(from, t.askName);
+  }
+  if (resumeState === STATES.APPOINTMENT_SLOT && data.dept && data.dateStr) {
+    return sendSlotList(from, lang, data, data.dateStr, data.slotOffset || 0);
+  }
+  if (
+    (resumeState === STATES.APPOINTMENT_DATE || resumeState === STATES.RESCHEDULE_FLOW) &&
+    data.dept
+  ) {
+    return sendDateList(from, lang, data);
+  }
+  if (resumeState === STATES.APPOINTMENT_SPECIALITY) {
+    return sendSpecialtyList(from, lang);
+  }
+  return sendMainMenu(from, lang);
 }
 
 const toAsciiDigits = (s) =>
@@ -354,10 +727,92 @@ const toAsciiDigits = (s) =>
     .replace(/[०-९]/g, (d) => d.charCodeAt(0) - 0x0966)
     .replace(/[૦-૯]/g, (d) => d.charCodeAt(0) - 0x0ae6);
 
-/* ---------- Incoming message handler ---------- */
-const GREETINGS = ["HI", "HELLO", "START", "MENU", "LANGUAGE", "भाषा", "ભાષા"];
-const LANGUAGE_WORDS = ["LANGUAGE", "भाषा", "ભાષા"];
-const TEXT_STEPS = ["ASK_NAME", "ASK_AGE", "DESK_MESSAGE"];
+function parseTypedLanguage(upperText) {
+  if (upperText === "1" || upperText === "ENGLISH" || upperText === "EN") {
+    return "en";
+  }
+  if (
+    upperText === "2" ||
+    upperText === "HINDI" ||
+    upperText === "HI" ||
+    upperText === "हिंदी" ||
+    upperText === "हिन्दी"
+  ) {
+    return "hi";
+  }
+  if (
+    upperText === "3" ||
+    upperText === "MARATHI" ||
+    upperText === "MR" ||
+    upperText === "मराठी"
+  ) {
+    return "mr";
+  }
+  if (
+    upperText === "4" ||
+    upperText === "GUJARATI" ||
+    upperText === "GU" ||
+    upperText === "ગુજરાતી"
+  ) {
+    return "gu";
+  }
+  return null;
+}
+
+/* ---------- Incoming Message Handler ---------- */
+const START_WORDS = ["HI", "HII", "HELLO", "HEY", "START", "NAMASTE"];
+const MENU_WORDS = ["MENU", "MAIN MENU", "मेनू", "मेनु"];
+const LANGUAGE_WORDS = ["LANGUAGE", "CHANGE LANGUAGE", "भाषा", "ભાષા"];
+
+async function handleMainMenuChoice(from, lang, actionId) {
+  const t = getT(lang);
+  if (actionId === "ACT_BOOK") {
+    return sendSpecialtyList(from, lang);
+  }
+  if (actionId === "ACT_FAQ") {
+    return sendFaqList(from, lang);
+  }
+  if (actionId === "ACT_MY_APPTS") {
+    const bookings = await dbGetUpcomingBookingsByPhone(from);
+    if (!bookings.length) {
+      setSession(from, STATES.MY_APPOINTMENT, {});
+      return sendButtons(from, t.noBookings, [
+        ["ACT_BOOK", t.bookBtn],
+        ["ACT_MENU", t.mainMenuBtn],
+      ]);
+    }
+    if (bookings.length === 1) {
+      return sendAppointmentDetails(from, lang, bookings[0]);
+    }
+    setSession(from, STATES.MY_APPOINTMENT, {});
+    const rows = bookings.slice(0, 9).map((b) => ({
+      id: `APPT_${b.appointment_id}`,
+      title: `${formatDateLabel(lang, b.date)} ${b.time}`,
+      description: `${b.doctor_name} · ${b.appointment_id}`,
+    }));
+    rows.push({
+      id: "ACT_MENU",
+      title: t.menuRowTitle,
+      description: t.menuRowDesc,
+    });
+    return sendList(from, {
+      body: t.myApptsPick,
+      button: t.myApptsBtn,
+      title: t.myApptsBtn,
+      rows,
+    });
+  }
+  if (actionId === "ACT_DESK") {
+    setSession(from, STATES.RECEPTION_REQUEST, {});
+    return sendButtons(from, t.askDesk(RECEPTION_PHONE, RECEPTION_HOURS), [
+      ["ACT_MENU", t.mainMenuBtn],
+    ]);
+  }
+  if (actionId === "ACT_LANG") {
+    return sendLanguageMenu(from, {});
+  }
+  return sendMainMenu(from, lang);
+}
 
 async function handleMessage(msg) {
   const from = msg.from;
@@ -365,172 +820,262 @@ async function handleMessage(msg) {
     msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id || "";
   const textBody = (msg.text?.body || "").trim();
   const upperText = textBody.toUpperCase();
+  const session = getSession(from);
   console.log(
-    `📩 WhatsApp message from …${String(from).slice(-4)} type=${msg.type}`,
+    `📩 WhatsApp message from …${String(from).slice(-4)} type=${msg.type} state=${session.state || "NONE"}`,
   );
 
-  // 1) Language
+  // 1) Language selected from interactive list
   if (interactiveId.startsWith("LANG_")) {
-    const chosen = interactiveId.replace("LANG_", "");
+    const chosen = interactiveId.slice(5);
     const validLang = Object.hasOwn(TRANSLATIONS, chosen) ? chosen : "en";
     userLangs.set(from, validLang);
-    sessions.delete(from);
-    await sendText(from, getT(validLang).langChanged);
-    await sendSpecialtyList(from, validLang); // straight to speciality
-    return;
-  }
+    const t = getT(validLang);
 
-  const session = getSession(from);
-  const inTextStep = TEXT_STEPS.includes(session.step);
-  if (
-    !interactiveId &&
-    GREETINGS.includes(upperText) &&
-    (!inTextStep || upperText === "MENU")
-  ) {
-    sessions.delete(from);
-    if (!userLangs.has(from) || LANGUAGE_WORDS.includes(upperText)) {
-      await sendLanguageMenu(from);
-    } else {
-      await sendMainMenu(from, userLangs.get(from));
+    const resumeState = session.data?._resumeState;
+    const savedBookingData = resumeState ? { ...session.data } : {};
+    await sendText(from, t.langChanged);
+    await sendMainMenu(from, validLang, savedBookingData);
+
+    if (resumeState) {
+      await sendButtons(from, t.resumeBookingPrompt, [
+        ["ACT_RESUME_BOOKING", t.resumeBookingBtn],
+      ]);
     }
     return;
   }
 
-  if (!userLangs.has(from)) {
-    await sendLanguageMenu(from);
-    return;
+  // 2) Global language-change trigger works at ANY point (even mid-booking or text input)
+  if (!interactiveId && LANGUAGE_WORDS.includes(upperText)) {
+    const preserved = BOOKING_PROGRESS_STATES.has(session.state)
+      ? { ...session.data, _resumeState: session.state }
+      : {};
+    return sendLanguageMenu(from, preserved);
   }
+  if (interactiveId === "ACT_LANG") {
+    const preserved = BOOKING_PROGRESS_STATES.has(session.state)
+      ? { ...session.data, _resumeState: session.state }
+      : {};
+    return sendLanguageMenu(from, preserved);
+  }
+
+  // 3) Global MENU trigger resets pending draft & opens Main Menu (or Language if new user)
+  if (!interactiveId && MENU_WORDS.includes(upperText)) {
+    if (!userLangs.has(from)) {
+      return sendLanguageMenu(from, {});
+    }
+    return sendMainMenu(from, userLangs.get(from));
+  }
+
+  // 4) Start / greeting words begin a fresh conversation with Language Selection
+  if (!interactiveId && START_WORDS.includes(upperText)) {
+    return sendLanguageMenu(from, {});
+  }
+
+  // 5) First-time user (no language chosen yet)
+  if (!userLangs.has(from)) {
+    if (session.state === STATES.LANGUAGE_SELECTION && textBody) {
+      const typedLang = parseTypedLanguage(upperText);
+      if (typedLang) {
+        userLangs.set(from, typedLang);
+        await sendText(from, getT(typedLang).langChanged);
+        return sendMainMenu(from, typedLang);
+      }
+      await sendText(from, getT("en").invalidLangChoice);
+    }
+    return sendLanguageMenu(from, {});
+  }
+
   const lang = userLangs.get(from);
   const t = getT(lang);
 
-  /* ----- Buttons & list selections ----- */
+  // If currently in LANGUAGE_SELECTION (via Change Language) and user typed language number/name
+  if (!interactiveId && session.state === STATES.LANGUAGE_SELECTION) {
+    const typedLang = parseTypedLanguage(upperText);
+    if (typedLang) {
+      userLangs.set(from, typedLang);
+      const nextT = getT(typedLang);
+      const resumeState = session.data?._resumeState;
+      const savedBookingData = resumeState ? { ...session.data } : {};
+      await sendText(from, nextT.langChanged);
+      await sendMainMenu(from, typedLang, savedBookingData);
+      if (resumeState) {
+        await sendButtons(from, nextT.resumeBookingPrompt, [
+          ["ACT_RESUME_BOOKING", nextT.resumeBookingBtn],
+        ]);
+      }
+      return;
+    }
+    await sendText(from, t.invalidLangChoice);
+    return sendLanguageMenu(from, session.data);
+  }
+
+  /* ----- Interactive Button & List Replies ----- */
   if (interactiveId) {
     if (interactiveId === "ACT_MENU") {
-      sessions.delete(from);
       return sendMainMenu(from, lang);
     }
-    if (interactiveId === "ACT_BOOK") {
-      return sendSpecialtyList(from, lang);
+    if (interactiveId === "ACT_RESUME_BOOKING") {
+      return resumePendingBooking(from, lang, session);
     }
-    if (interactiveId === "ACT_DESK") {
-      setSession(from, { step: "DESK_MESSAGE" });
-      return sendText(from, t.askDesk);
-    }
-
-    if (interactiveId === "ACT_MY_APPTS") {
-      const ist = getISTNow();
-      const { rows } = await pool.query(
-        `SELECT s.appointment_id, s.date, s.time, d.name AS doctor_name
-         FROM slots s JOIN doctors d ON d.doctor_id = s.doctor_id
-         WHERE s.patient_phone = $1 AND s.status = 'Booked' AND s.date >= $2
-         ORDER BY s.date ASC, s.time ASC LIMIT 10`,
-        [from, ist.dateStr],
-      );
-      if (!rows.length) return sendText(from, t.noBookings);
-      return sendList(from, {
-        body: t.myApptsPick,
-        button: t.myApptsBtn,
-        title: t.myApptsBtn,
-        rows: rows.map((b) => ({
-          id: `APPT_${b.appointment_id}`,
-          title: `${formatDateLabel(lang, b.date)} ${b.time}`,
-          description: `${b.doctor_name} · ${b.appointment_id}`,
-        })),
-      });
+    if (
+      ["ACT_BOOK", "ACT_FAQ", "ACT_MY_APPTS", "ACT_DESK"].includes(
+        interactiveId,
+      )
+    ) {
+      return handleMainMenuChoice(from, lang, interactiveId);
     }
 
-    // Speciality chosen
+    // FAQ item selected
+    if (interactiveId.startsWith("FAQ_")) {
+      const faqId = Number(interactiveId.slice(4));
+      const faq = localizeFaq(lang, faqId);
+      if (!faq) {
+        return sendFaqList(from, lang);
+      }
+      setSession(from, STATES.FAQ_ANSWER, { faqId: faq.id });
+      return sendButtons(from, `*${faq.question}*\n\n${faq.answer}`, [
+        ["ACT_FAQ", t.backToFaqBtn],
+        ["ACT_MENU", t.mainMenuBtn],
+      ]);
+    }
+
+    // Step 1 -> Step 2: Speciality chosen -> immediately ask for Date
     if (interactiveId.startsWith("SPEC_")) {
       const dept = interactiveId.slice(5);
-      const { rows: docs } = await pool.query(
-        "SELECT * FROM doctors WHERE department = $1 ORDER BY doctor_id ASC",
-        [dept],
-      );
-      if (!docs.length) return sendSpecialtyList(from, lang);
-      if (docs.length === 1) {
-        const s = { step: "SELECT_DATE", dept, doctorId: docs[0].doctor_id };
-        return sendDateList(from, lang, s);
+      const specialties = await dbGetSpecialties();
+      if (!specialties.some((s) => s.dept === dept)) {
+        return sendSpecialtyList(from, lang);
       }
-      setSession(from, { step: "SELECT_DOCTOR", dept });
-      return sendDoctorList(from, lang, dept);
+      return sendDateList(from, lang, { dept });
     }
 
-    // Doctor chosen (only when a speciality has several doctors)
-    if (interactiveId.startsWith("DOC_")) {
-      const doctorId = interactiveId.slice(4);
-      const { rows } = await pool.query(
-        "SELECT * FROM doctors WHERE doctor_id = $1",
-        [doctorId],
-      );
-      if (!rows[0]) return sendSpecialtyList(from, lang);
+    // Step 2 -> Step 3: Date chosen -> show aggregated Slots for that Speciality & Date
+    if (interactiveId.startsWith("DATE_")) {
+      if (!session.data.dept) {
+        await sendText(from, t.invalidInputChoice);
+        return sendSpecialtyList(from, lang);
+      }
+      const dateStr = interactiveId.slice(5);
+      return sendSlotList(from, lang, session.data, dateStr, 0);
+    }
+
+    if (interactiveId === "BACK_DATES") {
+      if (!session.data.dept) {
+        return sendSpecialtyList(from, lang);
+      }
       return sendDateList(from, lang, {
-        ...session,
-        dept: rows[0].department,
-        doctorId,
+        ...session.data,
+        slotId: undefined,
+        dateStr: undefined,
       });
     }
 
-    // Date chosen
-    if (interactiveId.startsWith("DATE_")) {
-      if (!session.doctorId) {
-        await sendText(from, t.errorGeneric);
+    if (interactiveId.startsWith("MORE_")) {
+      if (!session.data.dept || !session.data.dateStr) {
         return sendSpecialtyList(from, lang);
       }
-      return sendSlotList(from, lang, session, interactiveId.slice(5), 0);
-    }
-
-    if (
-      interactiveId.startsWith("MORE_") &&
-      session.doctorId &&
-      session.dateStr
-    ) {
       const offset = parseInt(interactiveId.slice(5), 10) || 0;
-      return sendSlotList(from, lang, session, session.dateStr, offset);
+      return sendSlotList(
+        from,
+        lang,
+        session.data,
+        session.data.dateStr,
+        offset,
+      );
     }
 
-    // Time chosen
+    // Step 3 -> Step 4/5/6: Slot chosen (retains exact doctor + schedule)
     if (interactiveId.startsWith("SLOT_")) {
+      if (!session.data.dept || !session.data.dateStr) {
+        await sendText(from, t.invalidInputChoice);
+        return sendSpecialtyList(from, lang);
+      }
       const slotId = interactiveId.slice(5);
-      const slot = await getSlotWithDoctor(slotId);
-      if (!slot || slot.status !== "Free") {
+      const slot = await dbGetSlotWithDoctor(slotId);
+      if (
+        !slot ||
+        slot.status !== "Free" ||
+        slot.department !== session.data.dept ||
+        slot.date !== session.data.dateStr
+      ) {
         await sendText(from, t.slotTaken);
-        return session.doctorId && session.dateStr
-          ? sendSlotList(from, lang, session, session.dateStr, 0)
-          : sendSpecialtyList(from, lang);
+        return sendSlotList(from, lang, session.data, session.data.dateStr, 0);
       }
       if (!isSlotBookableNow(slot.date, slot.time)) {
-        await sendText(from, t.leadTimeExpired); // "that time has just passed"
-        return session.doctorId && session.dateStr
-          ? sendSlotList(from, lang, session, session.dateStr, 0)
-          : sendSpecialtyList(from, lang);
+        await sendText(from, t.leadTimeExpired);
+        return sendSlotList(from, lang, session.data, session.data.dateStr, 0);
       }
-      const next = { ...session, slotId };
-      if (next.patientName && next.patientAge) {
-        return sendSummary(from, lang, next); // came from Reschedule: skip name & age
+
+      const nextData = {
+        ...session.data,
+        slotId: slot.slot_id,
+        doctorId: slot.doctor_id,
+        doctorName: slot.doctor_name,
+      };
+      if (nextData.patientName && nextData.patientAge) {
+        return sendSummary(from, lang, nextData);
       }
-      setSession(from, { ...next, step: "ASK_NAME" });
+      if (nextData.patientName) {
+        setSession(from, STATES.PATIENT_AGE, nextData);
+        return sendText(from, t.askAge);
+      }
+      setSession(from, STATES.PATIENT_NAME, nextData);
       return sendText(from, t.askName);
     }
 
-    // Final step: Confirm
+    // Step 7A: Confirm Booking (new or confirmed reschedule)
     if (interactiveId === "CONFIRM_BOOK") {
-      if (!session.slotId || !session.patientName || !session.patientAge) {
+      // Safe idempotency on repeated Confirm clicks
+      if (
+        session.state === STATES.BOOKING_CONFIRMED &&
+        session.data.lastAppointmentId
+      ) {
+        const existingAppt = await dbGetOwnBooking(
+          session.data.lastAppointmentId,
+          from,
+        );
+        if (existingAppt) {
+          return sendConfirmedReceipt(from, lang, existingAppt, t.alreadyConfirmed);
+        }
+      }
+
+      if (
+        session.state !== STATES.BOOKING_SUMMARY ||
+        !session.data.slotId ||
+        !session.data.patientName ||
+        !session.data.patientAge
+      ) {
         await sendText(from, t.errorGeneric);
         return sendMainMenu(from, lang);
       }
-      const booking = await bookSlotForPatient({
-        slotId: session.slotId,
-        patientName: session.patientName,
-        patientAge: session.patientAge,
-        patientPhone: from,
-      });
+
+      const booking = session.data.reschedulingAppointmentId
+        ? await dbRescheduleConfirmedBooking({
+            oldAppointmentId: session.data.reschedulingAppointmentId,
+            patientPhone: from,
+            newSlotId: session.data.slotId,
+          })
+        : await bookSlotForPatient({
+            slotId: session.data.slotId,
+            patientName: session.data.patientName,
+            patientAge: session.data.patientAge,
+            patientPhone: from,
+          });
+
       if (!booking.ok) {
-        if (booking.reason === "DUPLICATE_TIME_BOOKING") {
-          sessions.delete(from);
-          await sendText(from, t.duplicateTimeBooking);
-          return sendMainMenu(from, lang);
+        if (booking.reason === "APPT_NOT_FOUND") {
+          setSession(from, STATES.MAIN_MENU, {});
+          return sendButtons(from, t.apptNotFound, [
+            ["ACT_MENU", t.mainMenuBtn],
+          ]);
         }
-        // slot taken or time passed -> pick another time, keep the patient's details
+        if (booking.reason === "DUPLICATE_TIME_BOOKING") {
+          setSession(from, STATES.MAIN_MENU, {});
+          return sendButtons(from, t.duplicateTimeBooking, [
+            ["ACT_MENU", t.mainMenuBtn],
+          ]);
+        }
         await sendText(
           from,
           booking.reason === "LEAD_TIME_EXPIRED"
@@ -538,71 +1083,103 @@ async function handleMessage(msg) {
             : t.slotTaken,
         );
         return sendDateList(from, lang, {
-          ...session,
+          ...session.data,
           slotId: undefined,
           dateStr: undefined,
         });
       }
-      sessions.delete(from);
-      const { rows: docRows } = await pool.query(
-        "SELECT name FROM doctors WHERE doctor_id = $1",
-        [booking.slot.doctor_id],
-      );
-      return sendButtons(
-        from,
-        t.booked({
-          ...booking.slot,
-          doctor_name: docRows[0]?.name || "Consultant",
-        }),
-        [
-          [`ACT_RESCH_${booking.slot.appointment_id}`, t.rescheduleBtn],
-          [`ACT_CANCEL_${booking.slot.appointment_id}`, t.cancelBookingBtn],
-          ["ACT_MENU", t.menuBtn],
-        ],
-      );
+
+      const bookedWithDoc = await dbGetSlotWithDoctor(booking.slot.slot_id);
+      setSession(from, STATES.BOOKING_CONFIRMED, {
+        lastAppointmentId: booking.slot.appointment_id,
+      });
+      return sendConfirmedReceipt(from, lang, {
+        ...booking.slot,
+        department: bookedWithDoc?.department || session.data.dept,
+        doctor_name: bookedWithDoc?.doctor_name || session.data.doctorName,
+      });
     }
 
-    // Final step: Cancel (nothing is booked)
-    if (interactiveId === "DECLINE_BOOK") {
-      sessions.delete(from);
-      await sendText(from, t.bookingDeclined);
-      return sendMainMenu(from, lang);
-    }
-
-    // Final step: Reschedule (pick another date/time, keep doctor + patient details)
+    // Step 7B: Reschedule from Booking Summary
     if (interactiveId === "RESCHEDULE_BOOK") {
-      if (!session.doctorId) {
+      if (session.state !== STATES.BOOKING_SUMMARY || !session.data.dept) {
         await sendText(from, t.errorGeneric);
         return sendSpecialtyList(from, lang);
       }
       await sendText(from, t.rescheduleAgain);
       return sendDateList(from, lang, {
-        ...session,
+        ...session.data,
         slotId: undefined,
         dateStr: undefined,
       });
     }
 
-    // Manage an existing booking
-    if (interactiveId.startsWith("APPT_")) {
-      const appt = await getOwnBooking(interactiveId.slice(5), from);
-      if (!appt) return sendText(from, t.apptNotFound);
+    // Step 7C: Cancel from Booking Summary (no appointment created, existing confirmed appt untouched)
+    if (interactiveId === "DECLINE_BOOK") {
+      if (session.state === STATES.BOOKING_CONFIRMED) {
+        return sendButtons(from, t.alreadyConfirmed, [
+          ["ACT_MENU", t.mainMenuBtn],
+        ]);
+      }
+      const wasRescheduling = Boolean(session.data.reschedulingAppointmentId);
+      setSession(from, STATES.MAIN_MENU, {});
       return sendButtons(
         from,
-        t.apptDetails({ ...appt, doctor_name: appt.doctor_name }),
+        wasRescheduling ? t.rescheduleKeepExisting : t.bookingDeclined,
+        [["ACT_MENU", t.mainMenuBtn]],
+      );
+    }
+
+    // My Appointment: View details
+    if (interactiveId.startsWith("APPT_")) {
+      const appt = await dbGetOwnBooking(interactiveId.slice(5), from);
+      if (!appt) {
+        return sendButtons(from, t.apptNotFound, [["ACT_MENU", t.mainMenuBtn]]);
+      }
+      return sendAppointmentDetails(from, lang, appt);
+    }
+
+    // Confirmed Appointment: Initiate Cancellation Confirmation
+    if (interactiveId.startsWith("ACT_CANCEL_")) {
+      const apptId = interactiveId.slice(11);
+      const appt = await dbGetOwnBooking(apptId, from);
+      if (!appt) {
+        return sendButtons(from, t.apptNotFound, [["ACT_MENU", t.mainMenuBtn]]);
+      }
+      setSession(from, STATES.CANCEL_CONFIRMATION, {
+        cancellingAppointmentId: appt.appointment_id,
+      });
+      return sendButtons(
+        from,
+        t.confirmCancelPrompt({
+          ...appt,
+          department: localizeSpecialty(lang, appt.department),
+        }),
         [
-          [`ACT_RESCH_${appt.appointment_id}`, t.rescheduleBtn],
-          [`ACT_CANCEL_${appt.appointment_id}`, t.cancelBookingBtn],
-          ["ACT_MENU", t.menuBtn],
+          ["CONFIRM_CANCEL_APPT", t.confirmCancelBtn],
+          ["KEEP_APPT", t.keepApptBtn],
+          ["ACT_MENU", t.mainMenuBtn],
         ],
       );
     }
 
-    if (interactiveId.startsWith("ACT_CANCEL_")) {
-      const appt = await getOwnBooking(interactiveId.slice(11), from);
-      if (!appt) return sendText(from, t.apptNotFound);
-      await releaseSlot(appt.slot_id);
-      await sendText(
+    if (interactiveId === "CONFIRM_CANCEL_APPT") {
+      if (
+        session.state !== STATES.CANCEL_CONFIRMATION ||
+        !session.data.cancellingAppointmentId
+      ) {
+        return sendMainMenu(from, lang);
+      }
+      const res = await dbCancelOwnBooking(
+        session.data.cancellingAppointmentId,
+        from,
+      );
+      setSession(from, STATES.MAIN_MENU, {});
+      if (!res.ok) {
+        return sendButtons(from, t.apptNotFound, [["ACT_MENU", t.mainMenuBtn]]);
+      }
+      const appt = res.appointment;
+      return sendButtons(
         from,
         t.apptCancelled(
           appt.appointment_id,
@@ -610,53 +1187,159 @@ async function handleMessage(msg) {
           appt.date,
           appt.time,
         ),
+        [["ACT_MENU", t.mainMenuBtn]],
       );
-      return sendMainMenu(from, lang);
     }
 
+    if (interactiveId === "KEEP_APPT") {
+      setSession(from, STATES.MAIN_MENU, {});
+      return sendButtons(from, t.cancelAborted, [["ACT_MENU", t.mainMenuBtn]]);
+    }
+
+    // Confirmed Appointment: Start Reschedule Flow (existing appointment remains active until new slot is confirmed)
     if (interactiveId.startsWith("ACT_RESCH_")) {
-      const appt = await getOwnBooking(interactiveId.slice(10), from);
-      if (!appt) return sendText(from, t.apptNotFound);
-      await releaseSlot(appt.slot_id);
+      const appt = await dbGetOwnBooking(interactiveId.slice(10), from);
+      if (!appt) {
+        return sendButtons(from, t.apptNotFound, [["ACT_MENU", t.mainMenuBtn]]);
+      }
       await sendText(
         from,
-        t.rescheduleStarted(appt.appointment_id, appt.doctor_name),
+        t.rescheduleFlowStarted(
+          appt.appointment_id,
+          localizeSpecialty(lang, appt.department),
+        ),
       );
       return sendDateList(from, lang, {
         dept: appt.department,
-        doctorId: appt.doctor_id,
         patientName: appt.patient_name,
-        patientAge: appt.patient_age,
+        patientAge: appt.patient_age || undefined,
+        reschedulingAppointmentId: appt.appointment_id,
+        oldSlotId: appt.slot_id,
       });
     }
   }
 
-  /* ----- Typed text steps ----- */
-  if (textBody) {
-    if (session.step === "ASK_NAME") {
-      const cleanName = textBody.replace(/\s+/g, " ").trim().slice(0, 100);
-      if (cleanName.length < 2) return sendText(from, t.askName);
-      setSession(from, { ...session, step: "ASK_AGE", patientName: cleanName });
-      return sendText(from, t.askAge);
+  /* ----- Typed Text Handling by State ----- */
+  if (session.state === STATES.PATIENT_NAME) {
+    const cleanName = textBody.replace(/\s+/g, " ").trim().slice(0, 100);
+    if (cleanName.length < 2 || !/\p{L}/u.test(cleanName)) {
+      return sendButtons(from, t.invalidName, [["ACT_MENU", t.mainMenuBtn]]);
     }
+    setSession(from, STATES.PATIENT_AGE, {
+      ...session.data,
+      patientName: cleanName,
+    });
+    return sendText(from, t.askAge);
+  }
 
-    if (session.step === "ASK_AGE") {
-      const age = parseInt(toAsciiDigits(textBody), 10);
-      if (isNaN(age) || age < 1 || age > 110)
-        return sendText(from, t.invalidAge);
-      return sendSummary(from, lang, { ...session, patientAge: age });
+  if (session.state === STATES.PATIENT_AGE) {
+    const asciiAge = toAsciiDigits(textBody).trim();
+    const age = /^\d{1,3}$/.test(asciiAge) ? parseInt(asciiAge, 10) : NaN;
+    if (isNaN(age) || age < 1 || age > 110) {
+      return sendButtons(from, t.invalidAge, [["ACT_MENU", t.mainMenuBtn]]);
     }
+    return sendSummary(from, lang, { ...session.data, patientAge: age });
+  }
 
-    if (session.step === "DESK_MESSAGE") {
-      const ist = getISTNow();
-      await pool.query(
-        `INSERT INTO handoffs (phone, message, status, time) VALUES ($1, $2, 'Open', $3)`,
-        [from, textBody.slice(0, 1000), `${ist.timeStr} IST`],
+  if (session.state === STATES.RECEPTION_REQUEST) {
+    if (textBody.length < 2) {
+      return sendButtons(from, t.askDesk(RECEPTION_PHONE, RECEPTION_HOURS), [
+        ["ACT_MENU", t.mainMenuBtn],
+      ]);
+    }
+    const ist = getISTNow();
+    await dbCreateHandoff(
+      from,
+      textBody.slice(0, 1000),
+      `${ist.timeStr} IST`,
+    );
+    setSession(from, STATES.MAIN_MENU, {});
+    return sendButtons(from, t.deskLogged(RECEPTION_PHONE, RECEPTION_HOURS), [
+      ["ACT_MENU", t.mainMenuBtn],
+      ["ACT_BOOK", t.bookBtn],
+    ]);
+  }
+
+  if (session.state === STATES.MAIN_MENU && textBody) {
+    const numMap = {
+      1: "ACT_BOOK",
+      2: "ACT_FAQ",
+      3: "ACT_MY_APPTS",
+      4: "ACT_DESK",
+      5: "ACT_LANG",
+    };
+    const mapped = numMap[toAsciiDigits(textBody).trim()];
+    if (mapped) {
+      return handleMainMenuChoice(from, lang, mapped);
+    }
+    await sendText(from, t.invalidInputMenu);
+    return sendMainMenu(from, lang);
+  }
+
+  // Graceful re-prompt for interactive selection states
+  if (session.state === STATES.APPOINTMENT_SPECIALITY) {
+    await sendText(from, t.invalidInputChoice);
+    return sendSpecialtyList(from, lang);
+  }
+  if (
+    (session.state === STATES.APPOINTMENT_DATE ||
+      session.state === STATES.RESCHEDULE_FLOW) &&
+    session.data.dept
+  ) {
+    await sendText(from, t.invalidInputChoice);
+    return sendDateList(from, lang, session.data);
+  }
+  if (
+    session.state === STATES.APPOINTMENT_SLOT &&
+    session.data.dept &&
+    session.data.dateStr
+  ) {
+    await sendText(from, t.invalidInputChoice);
+    return sendSlotList(
+      from,
+      lang,
+      session.data,
+      session.data.dateStr,
+      session.data.slotOffset || 0,
+    );
+  }
+  if (session.state === STATES.BOOKING_SUMMARY && session.data.slotId) {
+    await sendText(from, t.invalidInputChoice);
+    return sendSummary(from, lang, session.data);
+  }
+  if (session.state === STATES.FAQ_LIST) {
+    await sendText(from, t.invalidInputChoice);
+    return sendFaqList(from, lang);
+  }
+  if (
+    session.state === STATES.CANCEL_CONFIRMATION &&
+    session.data.cancellingAppointmentId
+  ) {
+    const appt = await dbGetOwnBooking(
+      session.data.cancellingAppointmentId,
+      from,
+    );
+    if (appt) {
+      return sendButtons(
+        from,
+        t.confirmCancelPrompt({
+          ...appt,
+          department: localizeSpecialty(lang, appt.department),
+        }),
+        [
+          ["CONFIRM_CANCEL_APPT", t.confirmCancelBtn],
+          ["KEEP_APPT", t.keepApptBtn],
+          ["ACT_MENU", t.mainMenuBtn],
+        ],
       );
-      sessions.delete(from);
-      await sendText(from, t.deskLogged);
-      return sendMainMenu(from, lang);
     }
+  }
+  if (
+    [STATES.FAQ_ANSWER, STATES.BOOKING_CONFIRMED, STATES.MY_APPOINTMENT].includes(
+      session.state,
+    )
+  ) {
+    return sendButtons(from, t.invalidInputChoice, [["ACT_MENU", t.mainMenuBtn]]);
   }
 
   return sendMainMenu(from, lang);
@@ -1374,15 +2057,19 @@ app.post("/api/bot/handoff", async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-initDb()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(
-        `CityCare OPD server running on port ${PORT} (IST: ${getISTNow().dateStr} ${getISTNow().timeStr})`,
-      );
+if (require.main === module) {
+  initDb()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(
+          `CityCare OPD server running on port ${PORT} (IST: ${getISTNow().dateStr} ${getISTNow().timeStr})`,
+        );
+      });
+    })
+    .catch((err) => {
+      console.error("Database initialization failed:", err);
+      process.exit(1);
     });
-  })
-  .catch((err) => {
-    console.error("Database initialization failed:", err);
-    process.exit(1);
-  });
+}
+
+module.exports = { app, handleMessage, STATES };
