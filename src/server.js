@@ -515,6 +515,55 @@ async function sendSpecialtyList(from, lang) {
 }
 
 // Step 2 of Booking: Select Date for Selected Speciality
+// async function sendDateList(from, lang, data) {
+//   const t = getT(lang);
+//   const dates = await dbGetBookableDatesForSpecialty(data.dept);
+//   if (!dates.length) {
+//     if (data.reschedulingAppointmentId) {
+//       setSession(from, STATES.MAIN_MENU, {});
+//       await sendText(from, t.noDates);
+//       return sendButtons(from, t.rescheduleKeepExisting, [
+//         ["ACT_MENU", t.mainMenuBtn],
+//       ]);
+//     }
+//     await sendText(from, t.noDates);
+//     return sendSpecialtyList(from, lang);
+//   }
+
+//   const nextState = data.reschedulingAppointmentId
+//     ? STATES.RESCHEDULE_FLOW
+//     : STATES.APPOINTMENT_DATE;
+//   setSession(from, nextState, data);
+
+//   const rows = dates.map((dt) => ({
+//     id: `DATE_${dt}`,
+//     title: formatDateLabel(lang, dt),
+//     description: t.dateRowDesc,
+//   }));
+//   if (!data.reschedulingAppointmentId && rows.length < 9) {
+//     rows.push({
+//       id: "ACT_BOOK",
+//       title: t.changeSpecRowTitle,
+//       description: t.changeSpecRowDesc,
+//     });
+//   }
+//   if (rows.length < 10) {
+//     rows.push({
+//       id: "ACT_MENU",
+//       title: t.menuRowTitle,
+//       description: t.menuRowDesc,
+//     });
+//   }
+
+//   return sendList(from, {
+//     body: t.selectDateBody(localizeSpecialty(lang, data.dept)),
+//     button: t.selectDateBtn,
+//     title: t.availableDatesTitle,
+//     rows,
+//   });
+// }
+
+// Step 2 of Booking: Select Date for Selected Speciality
 async function sendDateList(from, lang, data) {
   const t = getT(lang);
   const dates = await dbGetBookableDatesForSpecialty(data.dept);
@@ -555,8 +604,11 @@ async function sendDateList(from, lang, data) {
     });
   }
 
+  // Use the fee from the selected doctor, fallback to empty string if not found
+  const displayFee = data.fee !== undefined ? data.fee : "";
+
   return sendList(from, {
-    body: t.selectDateBody(localizeSpecialty(lang, data.dept)),
+    body: t.selectDateBody(displayFee),
     button: t.selectDateBtn,
     title: t.availableDatesTitle,
     rows,
@@ -623,7 +675,11 @@ async function sendSlotList(from, lang, data, dateStr, offset = 0) {
 async function sendSummary(from, lang, data) {
   const t = getT(lang);
   const slot = await dbGetSlotWithDoctor(data.slotId);
-  if (!slot || slot.status !== "Free" || !isSlotBookableNow(slot.date, slot.time)) {
+  if (
+    !slot ||
+    slot.status !== "Free" ||
+    !isSlotBookableNow(slot.date, slot.time)
+  ) {
     await sendText(from, t.slotTaken);
     return sendDateList(from, lang, {
       ...data,
@@ -696,7 +752,12 @@ async function resumePendingBooking(from, lang, session) {
   const resumeState = data._resumeState;
   delete data._resumeState;
 
-  if (resumeState === STATES.BOOKING_SUMMARY && data.slotId && data.patientName && data.patientAge) {
+  if (
+    resumeState === STATES.BOOKING_SUMMARY &&
+    data.slotId &&
+    data.patientName &&
+    data.patientAge
+  ) {
     return sendSummary(from, lang, data);
   }
   if (resumeState === STATES.PATIENT_AGE && data.slotId && data.patientName) {
@@ -711,7 +772,8 @@ async function resumePendingBooking(from, lang, session) {
     return sendSlotList(from, lang, data, data.dateStr, data.slotOffset || 0);
   }
   if (
-    (resumeState === STATES.APPOINTMENT_DATE || resumeState === STATES.RESCHEDULE_FLOW) &&
+    (resumeState === STATES.APPOINTMENT_DATE ||
+      resumeState === STATES.RESCHEDULE_FLOW) &&
     data.dept
   ) {
     return sendDateList(from, lang, data);
@@ -941,13 +1003,29 @@ async function handleMessage(msg) {
     }
 
     // Step 1 -> Step 2: Speciality chosen -> immediately ask for Date
+    // if (interactiveId.startsWith("SPEC_")) {
+    //   const dept = interactiveId.slice(5);
+    //   const specialties = await dbGetSpecialties();
+    //   if (!specialties.some((s) => s.dept === dept)) {
+    //     return sendSpecialtyList(from, lang);
+    //   }
+    //   return sendDateList(from, lang, { dept });
+    // }
+
+    // Step 1 -> Step 2: Speciality chosen -> immediately ask for Date
     if (interactiveId.startsWith("SPEC_")) {
       const dept = interactiveId.slice(5);
-      const specialties = await dbGetSpecialties();
-      if (!specialties.some((s) => s.dept === dept)) {
+      // Fetch the specific doctor_id and fee for this department
+      const { rows } = await pool.query(
+        "SELECT doctor_id, fee FROM doctors WHERE department = $1 ORDER BY doctor_id ASC LIMIT 1",
+        [dept],
+      );
+      if (!rows.length) {
         return sendSpecialtyList(from, lang);
       }
-      return sendDateList(from, lang, { dept });
+      const { doctor_id, fee } = rows[0];
+
+      return sendDateList(from, lang, { dept, doctorId: doctor_id, fee });
     }
 
     // Step 2 -> Step 3: Date chosen -> show aggregated Slots for that Speciality & Date
@@ -1036,7 +1114,12 @@ async function handleMessage(msg) {
           from,
         );
         if (existingAppt) {
-          return sendConfirmedReceipt(from, lang, existingAppt, t.alreadyConfirmed);
+          return sendConfirmedReceipt(
+            from,
+            lang,
+            existingAppt,
+            t.alreadyConfirmed,
+          );
         }
       }
 
@@ -1248,11 +1331,7 @@ async function handleMessage(msg) {
       ]);
     }
     const ist = getISTNow();
-    await dbCreateHandoff(
-      from,
-      textBody.slice(0, 1000),
-      `${ist.timeStr} IST`,
-    );
+    await dbCreateHandoff(from, textBody.slice(0, 1000), `${ist.timeStr} IST`);
     setSession(from, STATES.MAIN_MENU, {});
     return sendButtons(from, t.deskLogged(RECEPTION_PHONE, RECEPTION_HOURS), [
       ["ACT_MENU", t.mainMenuBtn],
@@ -1335,11 +1414,15 @@ async function handleMessage(msg) {
     }
   }
   if (
-    [STATES.FAQ_ANSWER, STATES.BOOKING_CONFIRMED, STATES.MY_APPOINTMENT].includes(
-      session.state,
-    )
+    [
+      STATES.FAQ_ANSWER,
+      STATES.BOOKING_CONFIRMED,
+      STATES.MY_APPOINTMENT,
+    ].includes(session.state)
   ) {
-    return sendButtons(from, t.invalidInputChoice, [["ACT_MENU", t.mainMenuBtn]]);
+    return sendButtons(from, t.invalidInputChoice, [
+      ["ACT_MENU", t.mainMenuBtn],
+    ]);
   }
 
   return sendMainMenu(from, lang);
