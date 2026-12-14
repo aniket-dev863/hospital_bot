@@ -3,16 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CityCare Hospital — OPD Command Center</title>
+    <title>CityCare OPD — Clinical Operations Ledger</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <script>
       (function () {
-        const saved = localStorage.getItem("citycare_theme_v3");
+        const saved = localStorage.getItem("citycare_theme_v4");
         const prefersDark = window.matchMedia(
           "(prefers-color-scheme: dark)",
         ).matches;
@@ -24,98 +24,92 @@
     </script>
     <style>
       :root {
-        --bg: #f6f8fa;
-        --surface: #ffffff;
-        --surface-elevated: #ffffff;
-        --surface-subtle: #f1f5f9;
-        --border: #e2e8f0;
-        --border-strong: #cbd5e1;
-        --ink: #0f172a;
-        --ink-secondary: #334155;
-        --ink-muted: #64748b;
-        --ink-faint: #94a3b8;
-
-        --primary: #1d4ed8;
-        --primary-hover: #1e40af;
-        --primary-ink: #ffffff;
-        --primary-soft: #eff6ff;
-        --primary-border: #bfdbfe;
-
-        --ok-bg: #ecfdf5;
-        --ok-ink: #047857;
-        --ok-border: #a7f3d0;
-        --info-bg: #eef2ff;
-        --info-ink: #4338ca;
-        --info-border: #c7d2fe;
-        --warn-bg: #fffbeb;
-        --warn-ink: #b45309;
-        --warn-border: #fde68a;
-        --danger-bg: #fef2f2;
-        --danger-ink: #b91c1c;
-        --danger-border: #fecaca;
-
-        --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-        --shadow-sm:
-          0 2px 6px -1px rgba(15, 23, 42, 0.06),
-          0 1px 2px -1px rgba(15, 23, 42, 0.04);
-        --shadow-md:
-          0 10px 25px -5px rgba(15, 23, 42, 0.08),
-          0 4px 10px -3px rgba(15, 23, 42, 0.04);
-        --shadow-toast: 0 16px 32px -8px rgba(15, 23, 42, 0.25);
-        --radius-sm: 8px;
-        --radius: 12px;
-        --radius-lg: 16px;
+        --bg: #f6f5f0;
+        --paper: #fdfcf9;
+        --paper-tint: #efede6;
+        --paper-hover: #f3f1ea;
+        --rule: #dedad0;
+        --rule-strong: #c5bfb2;
+        --ink: #161817;
+        --ink-2: #3c403e;
+        --ink-muted: #686d69;
+        --ink-faint: #969b97;
+        --accent: #0f4c5c;
+        --accent-hover: #0a3642;
+        --accent-ink: #fdfcf9;
+        --accent-soft: #e6eff1;
+        --accent-rule: #b5cfd6;
+        --ok-bg: #e7f3ec;
+        --ok-ink: #166534;
+        --ok-rule: #b7dec6;
+        --warn-bg: #fef3c7;
+        --warn-ink: #92400e;
+        --warn-rule: #f5d076;
+        --info-bg: #e8eef7;
+        --info-ink: #1e40af;
+        --info-rule: #bfdbfe;
+        --danger-bg: #fee2e2;
+        --danger-ink: #991b1b;
+        --danger-rule: #fecaca;
+        --shadow-float:
+          0 20px 44px -12px rgba(22, 24, 23, 0.16),
+          0 4px 12px -2px rgba(22, 24, 23, 0.06);
+        --r-xs: 6px;
+        --r-sm: 10px;
+        --r-md: 14px;
       }
 
       [data-theme="dark"] {
-        --bg: #090d16;
-        --surface: #111827;
-        --surface-elevated: #161f33;
-        --surface-subtle: #192236;
-        --border: #1e293b;
-        --border-strong: #334155;
-        --ink: #f8fafc;
-        --ink-secondary: #cbd5e1;
-        --ink-muted: #94a3b8;
-        --ink-faint: #64748b;
-
-        --primary: #3b82f6;
-        --primary-hover: #60a5fa;
-        --primary-ink: #ffffff;
-        --primary-soft: rgba(59, 130, 246, 0.16);
-        --primary-border: rgba(96, 165, 250, 0.34);
-
-        --ok-bg: rgba(16, 185, 129, 0.14);
-        --ok-ink: #34d399;
-        --ok-border: rgba(52, 211, 153, 0.32);
-        --info-bg: rgba(99, 102, 241, 0.16);
-        --info-ink: #a5b4fc;
-        --info-border: rgba(129, 140, 248, 0.32);
+        --bg: #0f1110;
+        --paper: #161918;
+        --paper-tint: #1e2220;
+        --paper-hover: #222724;
+        --rule: #282d2a;
+        --rule-strong: #3c433f;
+        --ink: #f3f2ed;
+        --ink-2: #cfd2ce;
+        --ink-muted: #939894;
+        --ink-faint: #646965;
+        --accent: #3898b0;
+        --accent-hover: #4db0c8;
+        --accent-ink: #0b1214;
+        --accent-soft: rgba(56, 152, 176, 0.15);
+        --accent-rule: rgba(56, 152, 176, 0.36);
+        --ok-bg: rgba(34, 197, 94, 0.14);
+        --ok-ink: #4ade80;
+        --ok-rule: rgba(74, 222, 128, 0.3);
         --warn-bg: rgba(245, 158, 11, 0.15);
         --warn-ink: #fbbf24;
-        --warn-border: rgba(251, 191, 36, 0.32);
-        --danger-bg: rgba(239, 68, 68, 0.15);
-        --danger-ink: #f87171;
-        --danger-border: rgba(248, 113, 113, 0.32);
-
-        --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-        --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.4);
-        --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.55);
-        --shadow-toast: 0 18px 36px rgba(0, 0, 0, 0.7);
+        --warn-rule: rgba(251, 191, 36, 0.3);
+        --info-bg: rgba(96, 165, 250, 0.15);
+        --info-ink: #93c5fd;
+        --info-rule: rgba(147, 197, 253, 0.3);
+        --danger-bg: rgba(248, 113, 113, 0.15);
+        --danger-ink: #fca5a5;
+        --danger-rule: rgba(252, 165, 165, 0.3);
+        --shadow-float: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
       }
 
-      * {
+      *,
+      *::before,
+      *::after {
         box-sizing: border-box;
         margin: 0;
         padding: 0;
       }
+
       body {
         font-family:
-          "Inter",
+          "DM Sans",
           -apple-system,
           BlinkMacSystemFont,
           sans-serif;
-        background: var(--bg);
+        background-color: var(--bg);
+        background-image: radial-gradient(
+          var(--rule) 0.75px,
+          transparent 0.75px
+        );
+        background-size: 20px 20px;
         color: var(--ink);
         font-size: 14px;
         line-height: 1.5;
@@ -124,26 +118,29 @@
           background-color 0.2s ease,
           color 0.2s ease;
       }
-      h1,
-      h2,
-      h3,
-      .display-font {
-        font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+
+      .serif {
+        font-family: "Instrument Serif", Georgia, serif;
+        letter-spacing: -0.01em;
+      }
+      .mono {
+        font-family: "JetBrains Mono", monospace;
+        font-variant-numeric: tabular-nums;
       }
       .num {
         font-variant-numeric: tabular-nums;
       }
 
-      .shell {
+      .app-frame {
         display: grid;
-        grid-template-columns: 256px 1fr;
+        grid-template-columns: 272px 1fr;
         min-height: 100vh;
       }
 
-      .sidebar {
-        background: var(--surface);
-        border-right: 1px solid var(--border);
-        padding: 20px 16px;
+      .rail {
+        background: var(--paper);
+        border-right: 1px solid var(--rule);
+        padding: 24px 18px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -152,145 +149,180 @@
         height: 100vh;
         z-index: 30;
       }
-      .brand-card {
+
+      .masthead {
+        padding: 2px 6px 20px;
+        border-bottom: 1px solid var(--rule);
+        margin-bottom: 20px;
+      }
+      .masthead-top {
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 6px 8px 20px;
-        border-bottom: 1px solid var(--border);
-        margin-bottom: 18px;
       }
-      .brand-logo {
+      .crest {
         width: 38px;
         height: 38px;
-        border-radius: 10px;
-        background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
-        color: #ffffff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 4px 12px rgba(29, 78, 216, 0.28);
+        border-radius: var(--r-sm);
+        background: var(--accent);
+        color: var(--accent-ink);
+        display: grid;
+        place-items: center;
         flex-shrink: 0;
       }
-      .brand-name {
-        font-size: 15px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.2;
+      .hospital-title {
+        font-size: 23px;
+        line-height: 1.05;
+        color: var(--ink);
       }
-      .brand-status {
-        display: inline-flex;
+      .telemetry-line {
+        margin-top: 10px;
+        display: flex;
         align-items: center;
-        gap: 6px;
-        font-size: 11px;
-        font-weight: 500;
+        gap: 8px;
+        font-size: 12px;
         color: var(--ink-muted);
-        margin-top: 2px;
       }
-      .pulse-dot {
+      .live-beacon {
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: #10b981;
-        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        background: #16a34a;
+        box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+        flex-shrink: 0;
       }
 
-      .nav-group-label {
+      .rail-section-title {
         font-size: 11px;
         font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
         color: var(--ink-faint);
         padding: 0 10px 8px;
       }
-      .nav-list {
+
+      .nav-stack {
         display: flex;
         flex-direction: column;
         gap: 4px;
       }
-      .nav-item {
+      .nav-link {
         width: 100%;
         height: 42px;
         padding: 0 12px;
         border: 1px solid transparent;
-        border-radius: 10px;
+        border-radius: var(--r-sm);
         background: transparent;
-        color: var(--ink-muted);
+        color: var(--ink-2);
+        font-family: inherit;
         font-size: 13.5px;
         font-weight: 500;
         display: flex;
         align-items: center;
         justify-content: space-between;
         cursor: pointer;
-        transition: all 0.16s ease;
+        transition:
+          background 0.15s ease,
+          color 0.15s ease,
+          border-color 0.15s ease;
       }
-      .nav-item:hover {
-        background: var(--surface-subtle);
+      .nav-link:hover {
+        background: var(--paper-tint);
         color: var(--ink);
       }
-      .nav-item.active {
-        background: var(--primary-soft);
-        color: var(--primary);
-        border-color: var(--primary-border);
+      .nav-link.active {
+        background: var(--accent);
+        color: var(--accent-ink);
         font-weight: 600;
       }
-      .nav-left {
+      .nav-link-left {
         display: flex;
         align-items: center;
         gap: 10px;
       }
-      .nav-icon {
-        width: 17px;
-        height: 17px;
+      .nav-link svg {
+        width: 16px;
+        height: 16px;
         opacity: 0.85;
         flex-shrink: 0;
       }
-      .nav-badge {
-        font-size: 11px;
-        font-weight: 600;
-        padding: 2px 8px;
+      .nav-counter {
+        font-size: 11.5px;
+        padding: 1px 8px;
         border-radius: 99px;
-        background: var(--surface-subtle);
+        background: var(--paper-tint);
         color: var(--ink-muted);
-        border: 1px solid var(--border);
+        border: 1px solid var(--rule);
       }
-      .nav-item.active .nav-badge {
-        background: var(--primary);
-        color: var(--primary-ink);
-        border-color: var(--primary);
+      .nav-link.active .nav-counter {
+        background: rgba(255, 255, 255, 0.18);
+        color: var(--accent-ink);
+        border-color: transparent;
       }
-      .nav-badge.warn {
+      .nav-counter.alert {
         background: var(--warn-bg);
         color: var(--warn-ink);
-        border-color: var(--warn-border);
+        border-color: var(--warn-rule);
       }
 
-      .sidebar-footer {
-        border-top: 1px solid var(--border);
+      .rail-bottom {
+        border-top: 1px solid var(--rule);
         padding-top: 16px;
         display: flex;
         flex-direction: column;
-        gap: 10px;
-      }
-      .helper-card {
-        background: var(--surface-subtle);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 10px 12px;
-        font-size: 12px;
-        color: var(--ink-muted);
-        line-height: 1.4;
+        gap: 12px;
       }
 
-      .workspace {
+      .role-box {
+        background: var(--paper-tint);
+        border: 1px solid var(--rule);
+        border-radius: var(--r-sm);
+        padding: 11px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .role-box-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .role-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 9px;
+        border-radius: 99px;
+      }
+      .role-tag.admin {
+        background: var(--accent-soft);
+        color: var(--accent);
+        border: 1px solid var(--accent-rule);
+      }
+      .role-tag.reception {
+        background: var(--ok-bg);
+        color: var(--ok-ink);
+        border: 1px solid var(--ok-rule);
+      }
+
+      .ist-note {
+        font-size: 12px;
+        color: var(--ink-muted);
+        line-height: 1.45;
+        padding: 0 2px;
+      }
+
+      .stage {
         display: flex;
         flex-direction: column;
         min-width: 0;
       }
+
       .topbar {
-        background: var(--surface);
-        border-bottom: 1px solid var(--border);
-        padding: 14px 32px;
+        background: var(--paper);
+        border-bottom: 1px solid var(--rule);
+        padding: 16px 36px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -300,17 +332,19 @@
         z-index: 20;
         flex-wrap: wrap;
       }
-      .page-heading h1 {
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
+      .header-title-block h1 {
+        font-size: 28px;
+        line-height: 1.1;
+        font-weight: 400;
+        color: var(--ink);
       }
-      .page-heading p {
-        font-size: 12.5px;
+      .header-title-block p {
+        font-size: 13px;
         color: var(--ink-muted);
-        margin-top: 1px;
+        margin-top: 3px;
       }
-      .controls {
+
+      .action-cluster {
         display: flex;
         align-items: center;
         gap: 10px;
@@ -321,26 +355,29 @@
       select {
         height: 36px;
         padding: 0 12px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-sm);
-        background: var(--surface);
+        border: 1px solid var(--rule-strong);
+        border-radius: var(--r-xs);
+        background: var(--paper);
         color: var(--ink);
         font-family: inherit;
         font-size: 13px;
         outline: none;
+        transition:
+          border-color 0.15s ease,
+          box-shadow 0.15s ease;
       }
       input:focus,
       select:focus {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px var(--primary-soft);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
       }
 
       button {
         height: 36px;
         padding: 0 14px;
-        border-radius: var(--radius-sm);
-        border: 1px solid var(--border);
-        background: var(--surface);
+        border-radius: var(--r-xs);
+        border: 1px solid var(--rule-strong);
+        background: var(--paper);
         color: var(--ink);
         font-family: inherit;
         font-size: 13px;
@@ -350,254 +387,262 @@
         align-items: center;
         justify-content: center;
         gap: 7px;
-        transition: all 0.15s ease;
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease,
+          transform 0.1s ease;
         white-space: nowrap;
       }
       button:hover {
-        background: var(--surface-subtle);
-        border-color: var(--border-strong);
+        background: var(--paper-tint);
+        border-color: var(--ink-muted);
       }
       button:active {
         transform: translateY(1px);
       }
-      button.primary {
-        background: var(--primary);
-        color: var(--primary-ink);
-        border-color: var(--primary);
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      button.btn-primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
         font-weight: 600;
-        box-shadow: 0 2px 6px rgba(29, 78, 216, 0.24);
       }
-      button.primary:hover {
-        background: var(--primary-hover);
-        border-color: var(--primary-hover);
+      button.btn-primary:hover {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
       }
-      button.icon-btn {
+
+      button.btn-icon {
         width: 36px;
         padding: 0;
-        color: var(--ink-muted);
+        color: var(--ink-2);
       }
-      button.sm {
-        height: 29px;
+      button.btn-sm {
+        height: 30px;
         padding: 0 10px;
-        font-size: 12px;
-        border-radius: 7px;
+        font-size: 12.5px;
       }
-      button.info-btn {
+      button.btn-info {
         background: var(--info-bg);
         color: var(--info-ink);
-        border-color: var(--info-border);
+        border-color: var(--info-rule);
         font-weight: 600;
       }
-      button.warn-btn {
+      button.btn-warn {
         background: var(--warn-bg);
         color: var(--warn-ink);
-        border-color: var(--warn-border);
+        border-color: var(--warn-rule);
         font-weight: 500;
       }
-      button.danger-btn {
+      button.btn-danger {
         background: var(--danger-bg);
         color: var(--danger-ink);
-        border-color: var(--danger-border);
+        border-color: var(--danger-rule);
         font-weight: 600;
       }
 
-      .content {
-        max-width: 1280px;
+      .canvas {
+        max-width: 1320px;
         width: 100%;
         margin: 0 auto;
-        padding: 24px 32px 72px;
+        padding: 28px 36px 80px;
         display: flex;
         flex-direction: column;
-        gap: 22px;
+        gap: 24px;
       }
-      .page-view {
+
+      .view-pane {
         display: none;
         flex-direction: column;
-        gap: 22px;
-        animation: fadeIn 0.18s ease;
+        gap: 24px;
       }
-      .page-view.active {
+      .view-pane.active {
         display: flex;
       }
-      @keyframes fadeIn {
+
+      @keyframes riseIn {
         from {
           opacity: 0;
-          transform: translateY(4px);
+          transform: translateY(8px);
         }
         to {
           opacity: 1;
           transform: translateY(0);
         }
       }
+      /* Use backwards (not both) so transform is released after entrance,
+         preventing lingering stacking contexts over dropdowns */
+      .view-pane.active > * {
+        animation: riseIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      }
+      .view-pane.active > *:nth-child(2) {
+        animation-delay: 0.05s;
+      }
+      .view-pane.active > *:nth-child(3) {
+        animation-delay: 0.1s;
+      }
+      .view-pane.active > *:nth-child(4) {
+        animation-delay: 0.15s;
+      }
 
-      .drawer {
-        background: var(--surface);
-        border: 1px solid var(--primary-border);
-        border-radius: var(--radius);
-        padding: 16px 20px;
+      .publisher-band {
+        background: var(--paper);
+        border: 1px solid var(--accent-rule);
+        border-left: 4px solid var(--accent);
+        border-radius: var(--r-md);
+        padding: 18px 22px;
         display: none;
         align-items: flex-end;
         justify-content: space-between;
-        gap: 14px;
+        gap: 16px;
         flex-wrap: wrap;
-        box-shadow: var(--shadow-md);
+        box-shadow: var(--shadow-float);
       }
-      .drawer.open {
+      .publisher-band.open {
         display: flex;
       }
-      .drawer-fields {
+      .field-row {
         display: flex;
         align-items: flex-end;
         gap: 12px;
         flex-wrap: wrap;
       }
-      .field {
+      .field-group {
         display: flex;
         flex-direction: column;
         gap: 5px;
       }
-      .field label {
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--ink-muted);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-      }
-
-      .kpi-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 16px;
-      }
-      .kpi-card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 18px 20px;
-        box-shadow: var(--shadow-xs);
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-      .kpi-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .kpi-label {
+      .field-group label {
         font-size: 12px;
         font-weight: 600;
         color: var(--ink-muted);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
       }
-      .kpi-icon-wrap {
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
+
+      .telemetry-strip {
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: var(--r-md);
+        display: grid;
+        grid-template-columns: 1.35fr 1fr 1fr 1fr;
+        overflow: hidden;
+      }
+      .metric-cell {
+        padding: 20px 24px;
+        border-right: 1px solid var(--rule);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .metric-cell:last-child {
+        border-right: none;
+      }
+      .metric-cell.hero-metric {
+        background: var(--accent-soft);
+      }
+      .metric-head {
         display: flex;
         align-items: center;
-        justify-content: center;
-        background: var(--surface-subtle);
-        color: var(--ink-secondary);
-        border: 1px solid var(--border);
+        justify-content: space-between;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--ink-muted);
       }
-      .kpi-icon-wrap.cobalt {
-        background: var(--primary-soft);
-        color: var(--primary);
-        border-color: var(--primary-border);
+      .hero-metric .metric-head {
+        color: var(--accent);
       }
-      .kpi-icon-wrap.ok {
-        background: var(--ok-bg);
-        color: var(--ok-ink);
-        border-color: var(--ok-border);
-      }
-      .kpi-icon-wrap.info {
-        background: var(--info-bg);
-        color: var(--info-ink);
-        border-color: var(--info-border);
-      }
-      .kpi-mid {
+      .metric-figure-row {
         display: flex;
         align-items: baseline;
         justify-content: space-between;
-        gap: 8px;
+        gap: 10px;
       }
-      .kpi-val {
-        font-size: 30px;
-        font-weight: 700;
-        letter-spacing: -0.03em;
+      .metric-figure {
+        font-size: 38px;
         line-height: 1;
+        color: var(--ink);
       }
-      .kpi-sub {
-        font-size: 12px;
-        font-weight: 500;
+      .metric-note {
+        font-size: 12.5px;
         color: var(--ink-muted);
       }
-      .kpi-sub.ok {
+      .metric-note.ok {
         color: var(--ok-ink);
+        font-weight: 600;
       }
-      .kpi-sub.info {
+      .metric-note.info {
         color: var(--info-ink);
+        font-weight: 600;
       }
 
-      .progress-track {
-        height: 6px;
-        background: var(--surface-subtle);
-        border: 1px solid var(--border);
+      .meter-rail {
+        height: 5px;
+        background: var(--paper-tint);
         border-radius: 99px;
         overflow: hidden;
       }
-      .progress-fill {
+      .hero-metric .meter-rail {
+        background: rgba(15, 76, 92, 0.14);
+      }
+      .meter-bar {
         height: 100%;
-        background: var(--primary);
+        background: var(--accent);
         border-radius: 99px;
-        transition: width 0.3s ease;
+        transition: width 0.35s ease;
       }
-      .progress-fill.ok {
-        background: #10b981;
+      .meter-bar.ok {
+        background: #16a34a;
       }
-      .progress-fill.info {
-        background: #6366f1;
+      .meter-bar.info {
+        background: #2563eb;
       }
-      .progress-fill.warn {
-        background: #f59e0b;
+      .meter-bar.warn {
+        background: #d97706;
       }
 
-      .card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        box-shadow: var(--shadow-xs);
+      .ledger-sheet {
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: var(--r-md);
         overflow: hidden;
       }
-      .card-header {
-        padding: 16px 20px;
-        border-bottom: 1px solid var(--border);
+      .ledger-toolbar {
+        padding: 18px 24px;
+        border-bottom: 1px solid var(--rule);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 14px;
+        gap: 16px;
         flex-wrap: wrap;
       }
-      .card-title-group h2 {
-        font-size: 15px;
-        font-weight: 700;
-        letter-spacing: -0.01em;
+      .ledger-heading h2 {
+        font-size: 22px;
+        font-weight: 400;
+        line-height: 1.15;
       }
-      .card-title-group span {
-        font-size: 12px;
+      .ledger-heading span {
+        font-size: 12.5px;
         color: var(--ink-muted);
       }
 
-      .seg-tabs {
+      .pill-switch {
         display: inline-flex;
-        background: var(--bg);
+        background: var(--paper-tint);
         padding: 3px;
-        border-radius: 9px;
-        border: 1px solid var(--border);
+        border-radius: var(--r-sm);
+        border: 1px solid var(--rule);
       }
-      .seg-tab {
+      .pill-opt {
         height: 28px;
         padding: 0 12px;
         border: none;
@@ -607,14 +652,14 @@
         font-weight: 500;
         color: var(--ink-muted);
       }
-      .seg-tab.active {
-        background: var(--surface);
+      .pill-opt.active {
+        background: var(--paper);
         color: var(--ink);
         font-weight: 600;
-        box-shadow: var(--shadow-xs);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
       }
 
-      .table-wrap {
+      .table-scroll {
         overflow-x: auto;
       }
       table {
@@ -624,620 +669,710 @@
       }
       th {
         text-align: left;
-        padding: 11px 18px;
-        font-size: 11px;
+        padding: 11px 20px;
+        font-size: 12px;
         font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
         color: var(--ink-muted);
-        background: var(--surface-subtle);
-        border-bottom: 1px solid var(--border);
+        background: var(--paper-tint);
+        border-bottom: 1px solid var(--rule);
         white-space: nowrap;
       }
       td {
-        padding: 13px 18px;
-        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--rule);
         vertical-align: middle;
       }
       tbody tr:last-child td {
         border-bottom: none;
       }
       tbody tr:hover {
-        background: var(--surface-subtle);
+        background: var(--paper-hover);
       }
 
-      .patient-cell {
+      .patient-lockup {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 11px;
       }
-      .avatar {
-        width: 32px;
-        height: 32px;
-        border-radius: 99px;
-        background: var(--primary-soft);
-        color: var(--primary);
-        border: 1px solid var(--primary-border);
+      .monogram {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--accent);
+        border: 1px solid var(--accent-rule);
         font-size: 12px;
-        font-weight: 700;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        font-weight: 600;
+        display: grid;
+        place-items: center;
         flex-shrink: 0;
       }
 
-      tr.followup-prompt-row td {
-        background: var(--primary-soft);
-        border-bottom: 1px solid var(--primary-border);
-        padding: 12px 20px;
+      tr.inline-drawer td {
+        background: var(--accent-soft);
+        border-bottom: 1px solid var(--accent-rule);
+        padding: 13px 24px;
       }
-      .followup-prompt-box {
+      .inline-drawer-flex {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
         flex-wrap: wrap;
       }
-      .followup-prompt-text {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        font-size: 13px;
-        color: var(--ink);
-      }
 
-      .badge {
+      .status-chip {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 3px 9px;
+        padding: 3px 10px;
         border-radius: 99px;
         font-size: 12px;
         font-weight: 600;
         white-space: nowrap;
       }
-      .badge-dot {
+      .status-dot {
         width: 6px;
         height: 6px;
         border-radius: 50%;
       }
-      .badge.booked {
-        background: var(--primary-soft);
-        color: var(--primary);
+      .status-chip.booked {
+        background: var(--accent-soft);
+        color: var(--accent);
       }
-      .badge.booked .badge-dot {
-        background: var(--primary);
+      .status-chip.booked .status-dot {
+        background: var(--accent);
       }
-      .badge.present {
+      .status-chip.present {
         background: var(--ok-bg);
         color: var(--ok-ink);
       }
-      .badge.present .badge-dot {
+      .status-chip.present .status-dot {
         background: var(--ok-ink);
       }
-      .badge.free {
-        background: var(--surface-subtle);
+      .status-chip.free {
+        background: var(--paper-tint);
         color: var(--ink-muted);
-        border: 1px solid var(--border);
+        border: 1px solid var(--rule);
         font-weight: 500;
       }
-      .badge.free .badge-dot {
+      .status-chip.free .status-dot {
         background: var(--ink-faint);
       }
-      .badge.followup {
+      .status-chip.followup {
         background: var(--info-bg);
         color: var(--info-ink);
-        border: 1px solid var(--info-border);
+        border: 1px solid var(--info-rule);
       }
-      .badge.open {
+      .status-chip.open {
         background: var(--warn-bg);
         color: var(--warn-ink);
-        border: 1px solid var(--warn-border);
+        border: 1px solid var(--warn-rule);
       }
 
-      /* Date Explorer */
-      .date-strip {
+      /* =========================================================
+       DATE EXPLORER
+    ========================================================= */
+      #view-dates > div[aria-label="Select OPD date"] {
+        position: relative;
+        z-index: 50;
+      }
+
+      .date-ribbon {
         display: flex;
         flex-wrap: wrap;
         gap: 12px;
         align-items: stretch;
       }
-      .date-card {
-        flex: 1 1 210px;
+      .day-tile {
+        flex: 1 1 215px;
         max-width: 290px;
         height: auto;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: 16px 18px;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: var(--r-md);
+        padding: 16px 20px;
         cursor: pointer;
         text-align: left;
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        box-shadow: var(--shadow-xs);
-        transition: all 0.16s ease;
+        transition:
+          border-color 0.15s ease,
+          transform 0.15s ease;
       }
-      .date-card:hover {
-        border-color: var(--primary-border);
+      .day-tile:hover {
+        border-color: var(--accent-rule);
         transform: translateY(-2px);
-        box-shadow: var(--shadow-sm);
       }
-      .date-card.active {
-        background: var(--primary-soft);
-        border: 2px solid var(--primary);
-        padding: 15px 17px;
+      .day-tile.active {
+        background: var(--accent-soft);
+        border: 2px solid var(--accent);
+        padding: 15px 19px;
       }
-      .date-card-kicker {
+      .day-kicker {
         font-size: 12px;
         font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
         color: var(--ink-muted);
       }
-      .date-card.active .date-card-kicker {
-        color: var(--primary);
+      .day-tile.active .day-kicker {
+        color: var(--accent);
       }
-      .date-card-main {
-        font-size: 20px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
+      .day-headline {
+        font-size: 23px;
+        line-height: 1.15;
         margin-top: 4px;
         color: var(--ink);
       }
-      .date-card-stats {
+      .day-tally {
         margin-top: 10px;
-        font-size: 13px;
+        font-size: 12.5px;
         color: var(--ink-muted);
       }
-      .date-card-stats .present-hl {
+      .day-tally .present-hl {
         color: var(--ok-ink);
         font-weight: 600;
       }
 
-      .pickwrap {
+      .cal-anchor {
         position: relative;
-        flex: 1 1 210px;
+        z-index: 50;
+        flex: 1 1 215px;
         max-width: 290px;
         display: flex;
       }
-      .pickwrap .date-card {
+      .cal-anchor .day-tile {
         width: 100%;
       }
-      .date-card.dash {
-        border: 1px dashed var(--border-strong);
+      .day-tile.dashed {
+        border: 1px dashed var(--rule-strong);
         background: transparent;
-        box-shadow: none;
         justify-content: space-between;
         min-height: 98px;
       }
-      .date-card.dash:hover {
-        background: var(--surface);
-        border-color: var(--primary);
+      .day-tile.dashed:hover {
+        background: var(--paper);
+        border-color: var(--accent);
       }
-      .date-card.dash .date-card-main {
-        font-size: 18px;
-      }
-      .date-clear-btn {
+      .clear-day-btn {
         position: absolute;
         top: 8px;
         right: 8px;
-        width: 38px;
-        height: 38px;
+        width: 34px;
+        height: 34px;
         padding: 0;
         border: 0;
         background: transparent;
-        border-radius: 10px;
-        font-size: 20px;
+        font-size: 19px;
         color: var(--ink-muted);
+        z-index: 2;
       }
-      .date-change-btn {
-        height: auto;
-        padding: 0 18px;
-        border-radius: 16px;
-        border: 1px dashed var(--border-strong);
-        background: transparent;
-        font-size: 13.5px;
-        font-weight: 600;
+      .clear-day-btn:hover {
+        background: var(--paper-tint);
         color: var(--ink);
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
       }
 
-      .cal-popover {
+      .cal-dropdown {
         position: absolute;
         top: calc(100% + 8px);
         right: 0;
-        width: 368px;
+        width: 364px;
         max-width: calc(100vw - 32px);
         padding: 18px;
-        border-radius: 20px;
-        background: var(--surface);
-        border: 1px solid var(--border-strong);
-        box-shadow: var(--shadow-md);
-        z-index: 40;
+        border-radius: var(--r-md);
+        background: var(--paper);
+        border: 1px solid var(--rule-strong);
+        box-shadow: var(--shadow-float);
+        z-index: 55;
       }
-      .cal-mh {
+      .cal-top {
         display: flex;
         align-items: center;
         justify-content: space-between;
         margin-bottom: 12px;
         font-size: 15px;
-        font-weight: 700;
+        font-weight: 600;
       }
-      .cal-nv {
-        width: 38px;
-        height: 38px;
+      .cal-arrow {
+        width: 34px;
+        height: 34px;
         padding: 0;
-        border-radius: 10px;
-        border: 1px solid var(--border);
-        background: var(--surface-subtle);
-        font-size: 18px;
+        border-radius: var(--r-xs);
+        border: 1px solid var(--rule);
+        background: var(--paper-tint);
+        font-size: 17px;
       }
-      .cal-presets {
+      .cal-arrow:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .cal-quick {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
         margin-bottom: 12px;
       }
-      .cal-pre {
-        height: 32px;
-        padding: 0 12px;
-        border-radius: 999px;
-        border: 1px solid var(--border);
-        background: var(--surface-subtle);
-        font-size: 12.5px;
-        font-weight: 500;
+      .cal-chip {
+        height: 30px;
+        padding: 0 11px;
+        border-radius: 99px;
+        border: 1px solid var(--rule);
+        background: var(--paper-tint);
+        font-size: 12px;
       }
-      .cal-grid {
+      .cal-matrix {
         display: grid;
         grid-template-columns: repeat(7, 1fr);
         gap: 2px;
       }
-      .cal-dw {
-        height: 30px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+      .cal-dow {
+        height: 28px;
+        display: grid;
+        place-items: center;
         font-size: 11.5px;
         font-weight: 600;
         color: var(--ink-muted);
       }
-      .cal-dy {
-        height: 42px;
+      .cal-cell {
+        height: 40px;
         padding: 0;
-        border-radius: 10px;
+        border-radius: var(--r-xs);
         border: 2px solid transparent;
         background: transparent;
-        font-size: 14px;
-        font-weight: 500;
+        font-size: 13.5px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 3px;
       }
-      .cal-dy i {
+      .cal-cell:hover:not(:disabled) {
+        background: var(--paper-tint);
+      }
+      .cal-cell i {
         width: 5px;
         height: 5px;
-        border-radius: 99px;
-        background: var(--primary);
+        border-radius: 50%;
+        background: var(--accent);
       }
-      .cal-dy i.e {
+      .cal-cell i.e {
         background: transparent;
       }
-      .cal-dy:disabled {
+      .cal-cell:disabled {
         color: var(--ink-faint);
-        opacity: 0.55;
+        opacity: 0.5;
         cursor: not-allowed;
       }
-      .cal-dy.t {
-        border-color: var(--primary);
+      .cal-cell.t {
+        border-color: var(--accent);
       }
-      .cal-dy.sel {
-        background: var(--primary);
-        color: var(--primary-ink);
+      .cal-cell.sel {
+        background: var(--accent);
+        color: var(--accent-ink);
       }
-      .cal-dy.sel i {
-        background: #ffffff;
+      .cal-cell.sel i {
+        background: var(--accent-ink);
       }
-      .cal-legend {
-        margin-top: 10px;
-        font-size: 12.5px;
-        color: var(--ink-muted);
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .cal-legend i {
-        width: 6px;
-        height: 6px;
-        border-radius: 99px;
-        background: var(--primary);
-      }
-      .cal-pf {
+      .cal-foot {
         margin-top: 14px;
-        padding-top: 14px;
-        border-top: 1px solid var(--border);
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
       }
 
-      .future-notice {
+      .advisory-strip {
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 14px 18px;
-        border-radius: 14px;
-        background: var(--primary-soft);
-        border: 1px solid var(--primary-border);
+        padding: 13px 18px;
+        border-radius: var(--r-sm);
+        background: var(--accent-soft);
+        border: 1px solid var(--accent-rule);
         font-size: 13.5px;
       }
-      .checkin-progress-banner {
+      .arrival-meter {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 20px;
-        padding: 18px 22px;
-        border-radius: 16px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        box-shadow: var(--shadow-xs);
+        padding: 16px 22px;
+        border-radius: var(--r-md);
+        background: var(--paper);
+        border: 1px solid var(--rule);
       }
-      .checkin-progress-track {
+      .arrival-track {
         flex: 1 1 240px;
-        height: 10px;
-        border-radius: 999px;
-        background: var(--surface-subtle);
-        border: 1px solid var(--border);
+        height: 8px;
+        border-radius: 99px;
+        background: var(--paper-tint);
         overflow: hidden;
       }
-      .checkin-progress-fill {
+      .arrival-fill {
         height: 100%;
-        background: #10b981;
-        border-radius: 999px;
+        background: #16a34a;
+        border-radius: 99px;
         transition: width 0.3s ease;
       }
 
-      .split-grid {
+      .dual-columns {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
         gap: 20px;
         align-items: start;
       }
-      .de-panel {
-        border-radius: 20px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        box-shadow: var(--shadow-xs);
+      .queue-column {
+        border-radius: var(--r-md);
+        background: var(--paper);
+        border: 1px solid var(--rule);
         overflow: hidden;
       }
-      .de-panel-header {
-        padding: 18px 24px;
+      .queue-head {
+        padding: 18px 22px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid var(--rule);
       }
-      .de-panel-header h2 {
-        font-size: 18px;
-        font-weight: 600;
+      .queue-head h2 {
+        font-size: 21px;
+        font-weight: 400;
       }
-      .de-panel-sub {
-        margin-top: 2px;
-        font-size: 13.5px;
+      .queue-sub {
+        font-size: 12.5px;
         color: var(--ink-muted);
       }
-      .de-count-pill {
-        min-width: 32px;
-        height: 32px;
+      .queue-badge {
+        min-width: 30px;
+        height: 30px;
         padding: 0 10px;
-        border-radius: 999px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 700;
+        border-radius: 99px;
+        display: grid;
+        place-items: center;
+        font-weight: 600;
         font-size: 13px;
       }
-      .de-count-pill.awaiting {
-        background: var(--primary-soft);
-        color: var(--primary);
+      .queue-badge.awaiting {
+        background: var(--accent-soft);
+        color: var(--accent);
       }
-      .de-count-pill.attended {
+      .queue-badge.attended {
         background: var(--ok-bg);
         color: var(--ok-ink);
       }
 
-      .de-row {
-        padding: 16px 24px;
+      .queue-item {
+        padding: 15px 22px;
         display: flex;
         align-items: center;
         gap: 16px;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid var(--rule);
       }
-      .de-row:last-child {
+      .queue-item:last-child {
         border-bottom: none;
       }
-      .de-time {
-        width: 60px;
-        font-size: 17px;
+      .queue-time {
+        width: 58px;
+        font-size: 15px;
         font-weight: 600;
         flex-shrink: 0;
       }
-      .de-info {
+      .queue-body {
         flex: 1;
         min-width: 0;
       }
-      .de-patient {
-        font-size: 15.5px;
+      .queue-name {
+        font-size: 15px;
         font-weight: 600;
       }
-      .de-meta {
+      .queue-meta {
         margin-top: 2px;
-        font-size: 13.5px;
+        font-size: 13px;
         color: var(--ink-muted);
       }
-      .de-fu-chip {
-        margin-top: 8px;
+      .queue-tag {
+        margin-top: 7px;
         display: inline-flex;
         align-items: center;
-        padding: 4px 10px;
-        border-radius: 999px;
+        padding: 3px 10px;
+        border-radius: 99px;
         background: var(--info-bg);
         color: var(--info-ink);
-        border: 1px solid var(--info-border);
-        font-size: 12.5px;
-        font-weight: 500;
-      }
-      .de-fu-select {
-        height: 42px;
-        padding: 0 10px;
-        border-radius: 10px;
-        border: 1px solid var(--border-strong);
-        background: var(--surface-subtle);
-        color: var(--ink);
-        font-size: 13.5px;
-        font-weight: 500;
-      }
-      .de-btn-present {
-        height: 42px;
-        padding: 0 18px;
-        border-radius: 10px;
-        border: 0;
-        background: var(--primary);
-        color: var(--primary-ink);
-        font-size: 13.5px;
-        font-weight: 600;
-      }
-      .de-btn-present:disabled {
-        background: var(--surface-subtle);
-        color: var(--ink-faint);
-        border: 1px solid var(--border);
-        cursor: not-allowed;
-      }
-      .de-btn-undo {
-        height: 42px;
-        padding: 0 16px;
-        border-radius: 10px;
-        border: 1px solid var(--border-strong);
-        background: transparent;
-        color: var(--ink);
-        font-size: 13.5px;
+        border: 1px solid var(--info-rule);
+        font-size: 12px;
         font-weight: 500;
       }
 
-      .fu-summary-grid {
+      .recall-strip {
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: var(--r-md);
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        gap: 14px;
+        overflow: hidden;
       }
-      .fu-stat-card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 14px 18px;
+      .recall-cell {
+        padding: 16px 20px;
+        border-right: 1px solid var(--rule);
         display: flex;
-        align-items: center;
+        align-items: baseline;
         justify-content: space-between;
       }
-      .fu-stat-card .label {
-        font-size: 12.5px;
-        font-weight: 500;
-        color: var(--ink-muted);
+      .recall-cell:last-child {
+        border-right: none;
       }
-      .fu-stat-card .count {
-        font-size: 22px;
-        font-weight: 700;
+      .recall-cell .lbl {
+        font-size: 13px;
+        color: var(--ink-muted);
+        font-weight: 500;
+      }
+      .recall-cell .val {
+        font-size: 28px;
+        line-height: 1;
       }
 
-      .doctor-cards-grid {
+      .consultant-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
         gap: 16px;
       }
-      .doc-card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 18px 20px;
-        box-shadow: var(--shadow-xs);
+      .consultant-card {
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: var(--r-md);
+        padding: 20px 22px;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 15px;
       }
-      .doc-card-head {
+      .consultant-top {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
         gap: 12px;
       }
-      .doc-avatar {
+      .doc-monogram {
         width: 42px;
         height: 42px;
-        border-radius: 11px;
-        background: var(--primary-soft);
-        color: var(--primary);
-        border: 1px solid var(--primary-border);
-        font-weight: 700;
+        border-radius: var(--r-sm);
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 600;
         font-size: 14px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        display: grid;
+        place-items: center;
         flex-shrink: 0;
       }
-      .doc-meta-pills {
+      .tag-row {
         display: flex;
         gap: 6px;
         flex-wrap: wrap;
       }
-      .meta-chip {
-        font-size: 11.5px;
-        font-weight: 500;
-        padding: 2px 8px;
+      .spec-tag {
+        font-size: 12px;
+        padding: 2px 9px;
         border-radius: 6px;
-        background: var(--surface-subtle);
-        color: var(--ink-secondary);
-        border: 1px solid var(--border);
+        background: var(--paper-tint);
+        color: var(--ink-2);
+        border: 1px solid var(--rule);
       }
 
-      .handoff-grid {
+      .desk-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
         gap: 14px;
-        padding: 18px 20px;
+        padding: 20px 24px;
       }
-      .handoff-card {
-        background: var(--surface-subtle);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 14px 16px;
+      .desk-ticket {
+        background: var(--paper-tint);
+        border: 1px solid var(--rule);
+        border-radius: var(--r-sm);
+        padding: 15px 16px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 9px;
       }
-      .handoff-card.open-alert {
-        border-color: var(--warn-border);
+      .desk-ticket.urgent {
+        border-color: var(--warn-rule);
         background: var(--warn-bg);
       }
-      .empty-state {
-        padding: 38px 20px;
+      .empty-block {
+        padding: 44px 20px;
         text-align: center;
         color: var(--ink-muted);
         font-size: 13.5px;
       }
 
-      .toast {
+      .analytics-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .analytics-layout {
+        display: grid;
+        grid-template-columns: 1.55fr 1fr;
+        gap: 20px;
+        align-items: stretch;
+      }
+      .analytics-panel {
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: var(--r-md);
+        padding: 22px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+        transition: border-color 0.18s ease;
+      }
+      .analytics-panel:hover {
+        border-color: var(--rule-strong);
+      }
+      .panel-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .panel-header h2 {
+        font-size: 21px;
+        font-weight: 400;
+        line-height: 1.15;
+      }
+      .panel-header p {
+        font-size: 12.5px;
+        color: var(--ink-muted);
+        margin-top: 2px;
+      }
+
+      .chart-legend {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .legend-swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+      }
+
+      .daily-chart {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(52px, 1fr);
+        gap: 14px;
+        align-items: end;
+        min-height: 210px;
+        padding: 16px 8px 6px;
+        border-bottom: 1px solid var(--rule);
+        overflow-x: auto;
+      }
+      .day-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        position: relative;
+      }
+      .bar-stack-wrap {
+        width: 100%;
+        max-width: 44px;
+        height: 152px;
+        background: var(--paper-tint);
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        padding: 3px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 2px;
+        transition:
+          transform 0.18s ease,
+          border-color 0.18s ease;
+      }
+      .day-col:hover .bar-stack-wrap {
+        transform: translateY(-2px);
+        border-color: var(--accent);
+      }
+      .bar-seg {
+        width: 100%;
+        border-radius: 5px;
+        transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .bar-seg.present {
+        background: var(--accent);
+      }
+      .bar-seg.awaiting {
+        background: var(--accent-rule);
+      }
+      .day-col-val {
+        font-size: 11.5px;
+        color: var(--ink-2);
+        font-weight: 600;
+      }
+      .day-col-lbl {
+        font-size: 11.5px;
+        color: var(--ink-muted);
+        text-align: center;
+      }
+
+      .cohort-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .cohort-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .cohort-meta {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font-size: 13px;
+      }
+
+      .shift-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .shift-card {
+        background: var(--paper-tint);
+        border: 1px solid var(--rule);
+        border-radius: var(--r-sm);
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .shift-card.peak {
+        background: var(--accent-soft);
+        border-color: var(--accent-rule);
+      }
+
+      .toast-banner {
         position: fixed;
         bottom: 24px;
         right: 24px;
         background: var(--ink);
         color: var(--bg);
         padding: 12px 16px;
-        border-radius: 12px;
-        box-shadow: var(--shadow-toast);
+        border-radius: var(--r-sm);
+        box-shadow: var(--shadow-float);
         display: none;
         align-items: center;
         gap: 14px;
@@ -1246,60 +1381,23 @@
         z-index: 60;
         max-width: 460px;
       }
-      .toast.show {
+      .toast-banner.show {
         display: flex;
       }
-      .toast button {
+      .toast-banner button {
         height: 28px;
         padding: 0 11px;
-        background: var(--primary);
-        color: #ffffff;
+        background: var(--accent);
+        color: var(--accent-ink);
         border: none;
         font-weight: 600;
         font-size: 12px;
       }
 
-      .role-card {
-        background: var(--surface-subtle);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 10px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .role-card-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
-      .role-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 11.5px;
-        font-weight: 700;
-        padding: 3px 9px;
-        border-radius: 99px;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-      }
-      .role-pill.admin {
-        background: var(--primary-soft);
-        color: var(--primary);
-        border: 1px solid var(--primary-border);
-      }
-      .role-pill.reception {
-        background: var(--ok-bg);
-        color: var(--ok-ink);
-        border: 1px solid var(--ok-border);
-      }
-
-      .modal-backdrop {
+      .modal-scrim {
         position: fixed;
         inset: 0;
-        background: rgba(9, 13, 22, 0.65);
+        background: rgba(15, 17, 16, 0.62);
         backdrop-filter: blur(4px);
         display: none;
         align-items: center;
@@ -1307,97 +1405,113 @@
         padding: 16px;
         z-index: 80;
       }
-      .modal-backdrop.open {
+      .modal-scrim.open {
         display: flex;
       }
-      .modal-box {
+      .modal-panel {
         width: 100%;
-        max-width: 400px;
-        background: var(--surface);
-        border: 1px solid var(--border-strong);
-        border-radius: 16px;
-        padding: 22px 24px;
-        box-shadow: var(--shadow-md);
+        max-width: 410px;
+        background: var(--paper);
+        border: 1px solid var(--rule-strong);
+        border-radius: var(--r-md);
+        padding: 24px;
+        box-shadow: var(--shadow-float);
         display: flex;
         flex-direction: column;
         gap: 16px;
       }
-      .role-seg {
+      .role-choice-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 8px;
       }
-      .role-opt {
+      .role-choice {
         height: auto;
-        padding: 10px 12px;
-        border-radius: 10px;
-        border: 1px solid var(--border);
-        background: var(--surface-subtle);
+        padding: 11px 12px;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--rule);
+        background: var(--paper-tint);
         display: flex;
         flex-direction: column;
         align-items: flex-start;
         gap: 2px;
         text-align: left;
       }
-      .role-opt.selected {
-        background: var(--primary-soft);
-        border: 2px solid var(--primary);
-        padding: 9px 11px;
+      .role-choice.selected {
+        background: var(--accent-soft);
+        border: 2px solid var(--accent);
+        padding: 10px 11px;
       }
-      .role-err {
+      .error-note {
         font-size: 12.5px;
         color: var(--danger-ink);
         background: var(--danger-bg);
-        border: 1px solid var(--danger-border);
+        border: 1px solid var(--danger-rule);
         padding: 8px 10px;
-        border-radius: 8px;
+        border-radius: var(--r-xs);
         display: none;
       }
-      .role-err.show {
+      .error-note.show {
         display: block;
       }
 
       @media (max-width: 1024px) {
-        .shell {
+        .app-frame {
           grid-template-columns: 1fr;
         }
-        .sidebar {
+        .rail {
           position: static;
           height: auto;
           border-right: none;
-          border-bottom: 1px solid var(--border);
-          padding: 14px 20px;
+          border-bottom: 1px solid var(--rule);
+          padding: 16px 20px;
         }
-        .brand-card {
+        .masthead {
           border-bottom: none;
-          margin-bottom: 10px;
+          margin-bottom: 12px;
           padding-bottom: 0;
         }
-        .nav-list {
+        .nav-stack {
           flex-direction: row;
           overflow-x: auto;
           padding-bottom: 4px;
         }
-        .nav-item {
+        .nav-link {
           width: auto;
           flex-shrink: 0;
         }
-        .sidebar-footer,
-        .nav-group-label {
+        .rail-bottom,
+        .rail-section-title {
           display: none;
         }
-        .kpi-grid,
-        .fu-summary-grid {
+        .telemetry-strip,
+        .recall-strip {
           grid-template-columns: repeat(2, 1fr);
+        }
+        .analytics-layout {
+          grid-template-columns: 1fr;
+        }
+        .metric-cell:nth-child(2) {
+          border-right: none;
+        }
+        .metric-cell:nth-child(1),
+        .metric-cell:nth-child(2) {
+          border-bottom: 1px solid var(--rule);
         }
       }
       @media (max-width: 640px) {
-        .kpi-grid,
-        .fu-summary-grid {
+        .telemetry-strip,
+        .recall-strip,
+        .shift-grid {
           grid-template-columns: 1fr;
         }
+        .metric-cell,
+        .recall-cell {
+          border-right: none;
+          border-bottom: 1px solid var(--rule);
+        }
         .topbar,
-        .content {
+        .canvas {
           padding-left: 16px;
           padding-right: 16px;
         }
@@ -1405,44 +1519,44 @@
     </style>
   </head>
   <body>
-    <div class="shell">
-      <aside class="sidebar">
+    <div class="app-frame">
+      <aside class="rail">
         <div>
-          <div class="brand-card">
-            <div class="brand-logo" aria-hidden="true">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.4"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M12 6v12M6 12h12" />
-                <rect x="3" y="3" width="18" height="18" rx="4" />
-              </svg>
-            </div>
-            <div>
-              <div class="brand-name display-font">CityCare OPD</div>
-              <div class="brand-status">
-                <span class="pulse-dot"></span
-                ><span id="dbSyncStatus">Neon PostgreSQL Sync</span>
+          <div class="masthead">
+            <div class="masthead-top">
+              <div class="crest" aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                >
+                  <path d="M12 6v12M6 12h12" />
+                  <rect x="3" y="3" width="18" height="18" rx="4" />
+                </svg>
+              </div>
+              <div>
+                <div class="hospital-title serif">CityCare OPD</div>
+                <div class="telemetry-line">
+                  <span class="live-beacon"></span>
+                  <span id="dbSyncStatus">Neon PostgreSQL Sync</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="nav-group-label">Operations</div>
-          <nav class="nav-list" aria-label="Primary Views">
+          <div class="rail-section-title">Clinical Workspace</div>
+          <nav class="nav-stack" aria-label="Primary Views">
             <button
-              class="nav-item active"
+              class="nav-link active"
               id="nav-overview"
               onclick="switchPage('overview')"
             >
-              <span class="nav-left">
+              <span class="nav-link-left">
                 <svg
-                  class="nav-icon"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -1453,19 +1567,18 @@
                   <rect x="14" y="14" width="7" height="7" rx="1" />
                   <rect x="3" y="14" width="7" height="7" rx="1" />
                 </svg>
-                OPD Overview
+                OPD Ledger
               </span>
-              <span class="nav-badge num" id="badgeBooked">0</span>
+              <span class="nav-counter mono" id="badgeBooked">0</span>
             </button>
 
             <button
-              class="nav-item"
+              class="nav-link"
               id="nav-dates"
               onclick="switchPage('dates')"
             >
-              <span class="nav-left">
+              <span class="nav-link-left">
                 <svg
-                  class="nav-icon"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -1477,17 +1590,16 @@
                 </svg>
                 Date Explorer
               </span>
-              <span class="nav-badge num" id="badgeDates">0</span>
+              <span class="nav-counter mono" id="badgeDates">0</span>
             </button>
 
             <button
-              class="nav-item"
+              class="nav-link"
               id="nav-followups"
               onclick="switchPage('followups')"
             >
-              <span class="nav-left">
+              <span class="nav-link-left">
                 <svg
-                  class="nav-icon"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -1502,19 +1614,18 @@
                   />
                   <path d="M16 16h5v5" />
                 </svg>
-                Follow-Up Queue
+                Follow-Up Recall
               </span>
-              <span class="nav-badge num" id="badgeFollowups">0</span>
+              <span class="nav-counter mono" id="badgeFollowups">0</span>
             </button>
 
             <button
-              class="nav-item"
+              class="nav-link"
               id="nav-consultants"
               onclick="switchPage('consultants')"
             >
-              <span class="nav-left">
+              <span class="nav-link-left">
                 <svg
-                  class="nav-icon"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -1527,66 +1638,95 @@
                 </svg>
                 Consultants & Desk
               </span>
-              <span class="nav-badge num" id="badgeHandoffs">0</span>
+              <span class="nav-counter mono" id="badgeHandoffs">0</span>
+            </button>
+
+            <button
+              class="nav-link"
+              id="nav-analytics"
+              onclick="switchPage('analytics')"
+            >
+              <span class="nav-link-left">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M3 3v18h18" />
+                  <path d="m19 9-5 5-4-4-3 3" />
+                </svg>
+                Clinical Analytics
+              </span>
+              <span class="nav-counter mono" id="badgeAnalytics">0%</span>
             </button>
           </nav>
         </div>
 
-        <div class="sidebar-footer">
-          <div class="role-card">
-            <div class="role-card-top">
-              <span class="role-pill reception" id="sidebarRoleBadge"
+        <div class="rail-bottom">
+          <div class="role-box">
+            <div class="role-box-row">
+              <span class="role-tag reception" id="sidebarRoleBadge"
                 >Reception</span
               >
-              <button class="sm" onclick="openRoleModal()">Switch Role</button>
+              <button class="btn-sm" onclick="openRoleModal()">
+                Switch Role
+              </button>
             </div>
             <div
-              style="font-size: 11.5px; color: var(--ink-muted)"
+              style="font-size: 12px; color: var(--ink-muted)"
               id="sidebarRoleHint"
             >
               Check-ins, follow-ups & slot release unlocked.
             </div>
           </div>
-          <div class="helper-card" id="istClockBanner">
+
+          <div class="ist-note" id="istClockBanner">
             <strong>IST Lead-Time Rule:</strong> Patients see slots at least
             <strong>+2 hrs</strong> ahead of current IST.
           </div>
-          <button
-            class="sm"
-            style="width: 100%; justify-content: center"
-            onclick="loadServerState(true)"
-          >
-            Sync Now
-          </button>
+
+          <div style="display: flex; gap: 8px">
+            <button
+              class="btn-sm"
+              style="flex: 1"
+              onclick="loadServerState(true)"
+            >
+              Sync Now
+            </button>
+            <button
+              class="btn-sm btn-danger"
+              id="wipeFreshBtn"
+              style="flex: 1; display: none"
+              onclick="openFreshResetModal()"
+            >
+              Fresh DB
+            </button>
+          </div>
         </div>
       </aside>
 
-      <div class="workspace">
+      <div class="stage">
         <header class="topbar">
-          <div class="page-heading">
-            <h1 id="pageTitle">OPD Overview</h1>
+          <div class="header-title-block">
+            <h1 class="serif" id="pageTitle">OPD Ledger</h1>
             <p id="pageSubtitle">
               Real-time patient arrivals, slot utilization, and check-in actions
             </p>
           </div>
-          <div class="controls">
-            <button
-              class="sm"
-              id="topbarRoleBtn"
-              onclick="openRoleModal()"
-              title="Switch between Reception and Admin roles"
-            >
+          <div class="action-cluster">
+            <button class="btn-sm" id="topbarRoleBtn" onclick="openRoleModal()">
               <span id="topbarRoleLabel">Role: Reception</span>
             </button>
             <button
-              class="icon-btn"
+              class="btn-icon"
               id="themeToggle"
               onclick="toggleTheme()"
               title="Switch light/dark theme"
               aria-label="Switch theme"
             ></button>
             <button
-              class="primary"
+              class="btn-primary"
               id="publishSlotsBtn"
               onclick="toggleDrawer()"
             >
@@ -1606,164 +1746,106 @@
           </div>
         </header>
 
-        <main class="content">
-          <section class="drawer" id="slotDrawer">
-            <div class="drawer-fields">
-              <div class="field">
+        <main class="canvas">
+          <section class="publisher-band" id="slotDrawer">
+            <div class="field-row">
+              <div class="field-group">
                 <label for="docSelect">Consultant</label>
                 <select id="docSelect"></select>
               </div>
-              <div class="field">
+              <div class="field-group">
                 <label for="slotDate">OPD Date</label>
                 <input id="slotDate" type="date" />
               </div>
-              <div class="field">
-                <label for="startTime">Start Time</label>
+              <div class="field-group">
+                <label for="startTime">Start Time (IST)</label>
                 <input id="startTime" type="time" value="17:00" />
               </div>
-              <div class="field">
-                <label for="slotCount">Blocks (20m)</label>
+              <div class="field-group">
+                <label for="slotCount">20-Min Blocks</label>
                 <input
                   id="slotCount"
                   type="number"
                   value="4"
                   min="1"
                   max="15"
-                  style="width: 84px"
+                  style="width: 92px"
                 />
               </div>
             </div>
-            <div class="controls">
+            <div class="action-cluster">
               <button onclick="toggleDrawer()">Cancel</button>
-              <button class="primary" onclick="createBulkSlots()">
+              <button class="btn-primary" onclick="createBulkSlots()">
                 Generate Slots
               </button>
             </div>
           </section>
 
-          <!-- PAGE 1: OPD OVERVIEW -->
-          <section class="page-view active" id="view-overview">
-            <div class="kpi-grid">
-              <div class="kpi-card">
-                <div class="kpi-top">
-                  <span class="kpi-label">Booked Visits</span>
-                  <div class="kpi-icon-wrap cobalt">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <rect x="3" y="4" width="18" height="18" rx="2" />
-                      <path d="M16 2v4M8 2v4M3 10h18" />
-                    </svg>
-                  </div>
+          <section class="view-pane active" id="view-overview">
+            <div class="telemetry-strip">
+              <div class="metric-cell hero-metric">
+                <div class="metric-head">
+                  <span>Booked OPD Visits</span>
+                  <span class="mono" id="kpiBookedTotal">of 0 slots</span>
                 </div>
-                <div class="kpi-mid">
-                  <span class="kpi-val num" id="kpiBooked">0</span>
-                  <span class="kpi-sub num" id="kpiBookedTotal"
-                    >of 0 slots</span
+                <div class="metric-figure-row">
+                  <span class="metric-figure serif" id="kpiBooked">0</span>
+                  <span class="metric-note mono" id="kpiUtil"
+                    >0% utilization</span
                   >
                 </div>
-                <div class="progress-track">
-                  <div
-                    class="progress-fill"
-                    id="barBooked"
-                    style="width: 0%"
-                  ></div>
+                <div class="meter-rail">
+                  <div class="meter-bar" id="barBooked" style="width: 0%"></div>
                 </div>
               </div>
 
-              <div class="kpi-card">
-                <div class="kpi-top">
-                  <span class="kpi-label">Patients Present</span>
-                  <div class="kpi-icon-wrap ok">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.2"
-                    >
-                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                      <path d="m9 11 3 3L22 4" />
-                    </svg>
-                  </div>
+              <div class="metric-cell">
+                <div class="metric-head">
+                  <span>Patients Checked In</span>
                 </div>
-                <div class="kpi-mid">
-                  <span class="kpi-val num" id="kpiPresent">0</span>
-                  <span class="kpi-sub ok num" id="kpiAttendanceRate"
-                    >0% checked in</span
+                <div class="metric-figure-row">
+                  <span class="metric-figure serif" id="kpiPresent">0</span>
+                  <span class="metric-note ok mono" id="kpiAttendanceRate"
+                    >0% arrived</span
                   >
                 </div>
-                <div class="progress-track">
+                <div class="meter-rail">
                   <div
-                    class="progress-fill ok"
+                    class="meter-bar ok"
                     id="barPresent"
                     style="width: 0%"
                   ></div>
                 </div>
               </div>
 
-              <div class="kpi-card">
-                <div class="kpi-top">
-                  <span class="kpi-label">Follow-Ups Scheduled</span>
-                  <div class="kpi-icon-wrap info">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <path
-                        d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
-                      />
-                      <path d="M3 3v5h5" />
-                    </svg>
-                  </div>
+              <div class="metric-cell">
+                <div class="metric-head">
+                  <span>Follow-Ups Queued</span>
                 </div>
-                <div class="kpi-mid">
-                  <span class="kpi-val num" id="kpiFollowups">0</span>
-                  <span class="kpi-sub info">7 / 14 / 28d cycles</span>
+                <div class="metric-figure-row">
+                  <span class="metric-figure serif" id="kpiFollowups">0</span>
+                  <span class="metric-note info">7 / 14 / 28d</span>
                 </div>
-                <div class="progress-track">
+                <div class="meter-rail">
                   <div
-                    class="progress-fill info"
+                    class="meter-bar info"
                     id="barFollowups"
                     style="width: 0%"
                   ></div>
                 </div>
               </div>
 
-              <div class="kpi-card">
-                <div class="kpi-top">
-                  <span class="kpi-label">Open Slots</span>
-                  <div class="kpi-icon-wrap">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="M12 6v6l4 2" />
-                    </svg>
-                  </div>
+              <div class="metric-cell">
+                <div class="metric-head">
+                  <span>Open WhatsApp Slots</span>
                 </div>
-                <div class="kpi-mid">
-                  <span class="kpi-val num" id="kpiFree">0</span>
-                  <span class="kpi-sub num" id="kpiUtil">0% utilization</span>
+                <div class="metric-figure-row">
+                  <span class="metric-figure serif" id="kpiFree">0</span>
+                  <span class="metric-note">Available now</span>
                 </div>
-                <div class="progress-track">
+                <div class="meter-rail">
                   <div
-                    class="progress-fill warn"
+                    class="meter-bar warn"
                     id="barFree"
                     style="width: 0%"
                   ></div>
@@ -1771,47 +1853,47 @@
               </div>
             </div>
 
-            <div class="card">
-              <div class="card-header">
+            <div class="ledger-sheet">
+              <div class="ledger-toolbar">
                 <div
                   style="
                     display: flex;
                     align-items: center;
-                    gap: 14px;
+                    gap: 16px;
                     flex-wrap: wrap;
                   "
                 >
-                  <div class="card-title-group">
-                    <h2>Live OPD Roster</h2>
+                  <div class="ledger-heading">
+                    <h2 class="serif">Live OPD Roster</h2>
                     <span
-                      >Check in arriving patients and assign follow-up
+                      >Check in arriving patients and assign recall
                       intervals</span
                     >
                   </div>
-                  <div class="seg-tabs">
+                  <div class="pill-switch">
                     <button
-                      class="seg-tab active"
+                      class="pill-opt active"
                       id="tab-ALL"
                       onclick="setOverviewFilter('ALL')"
                     >
                       All
                     </button>
                     <button
-                      class="seg-tab"
+                      class="pill-opt"
                       id="tab-Booked"
                       onclick="setOverviewFilter('Booked')"
                     >
                       Booked
                     </button>
                     <button
-                      class="seg-tab"
+                      class="pill-opt"
                       id="tab-Present"
                       onclick="setOverviewFilter('Present')"
                     >
                       Present
                     </button>
                     <button
-                      class="seg-tab"
+                      class="pill-opt"
                       id="tab-Free"
                       onclick="setOverviewFilter('Free')"
                     >
@@ -1819,7 +1901,7 @@
                     </button>
                   </div>
                 </div>
-                <div class="controls">
+                <div class="action-cluster">
                   <select
                     id="filterDoctor"
                     onchange="renderOverviewTable()"
@@ -1830,19 +1912,19 @@
                     type="search"
                     placeholder="Search patient, ID, phone..."
                     oninput="renderOverviewTable()"
-                    style="width: 210px"
+                    style="width: 220px"
                   />
                 </div>
               </div>
-              <div class="table-wrap">
+              <div class="table-scroll">
                 <table>
                   <thead>
                     <tr>
-                      <th>Slot & Time</th>
-                      <th>Date</th>
+                      <th>Time & Slot</th>
+                      <th>OPD Date</th>
                       <th>Consultant</th>
-                      <th>Patient Details</th>
-                      <th>Attendance</th>
+                      <th>Patient Record</th>
+                      <th>Status</th>
                       <th style="text-align: right">Action</th>
                     </tr>
                   </thead>
@@ -1852,36 +1934,35 @@
             </div>
           </section>
 
-          <!-- PAGE 2: DATE EXPLORER -->
-          <section class="page-view" id="view-dates">
+          <section class="view-pane" id="view-dates">
             <div aria-label="Select OPD date">
-              <div class="date-strip" id="dateCardsStrip"></div>
+              <div class="date-ribbon" id="dateCardsStrip"></div>
             </div>
             <div
               id="dateSummaryLine"
               aria-live="polite"
               style="font-size: 13.5px; color: var(--ink-muted)"
             ></div>
-            <div class="checkin-progress-banner">
+            <div class="arrival-meter">
               <div style="font-size: 15px; font-weight: 600">
-                Check-in progress
+                Arrival progress
               </div>
               <div
-                class="checkin-progress-track"
+                class="arrival-track"
                 role="progressbar"
                 aria-valuemin="0"
                 aria-valuemax="100"
                 id="dateProgressWrap"
               >
                 <div
-                  class="checkin-progress-fill"
+                  class="arrival-fill"
                   id="dateProgressBar"
                   style="width: 0%"
                 ></div>
               </div>
               <div
-                style="font-size: 14.5px; color: var(--ink-muted)"
-                class="num"
+                style="font-size: 14px; color: var(--ink-muted)"
+                class="mono"
                 id="dateProgressText"
               >
                 <b style="color: var(--ink)">0</b> of 0 arrived ·
@@ -1889,28 +1970,28 @@
               </div>
             </div>
             <div id="dateFutureNotice"></div>
-            <div class="split-grid">
-              <section class="de-panel">
-                <div class="de-panel-header">
+            <div class="dual-columns">
+              <section class="queue-column">
+                <div class="queue-head">
                   <div>
-                    <h2>Awaiting check-in</h2>
-                    <div class="de-panel-sub">Scheduled for this date</div>
+                    <h2 class="serif">Awaiting check-in</h2>
+                    <div class="queue-sub">Scheduled for this date</div>
                   </div>
-                  <div class="de-count-pill awaiting num" id="dateBookedCount">
+                  <div class="queue-badge awaiting mono" id="dateBookedCount">
                     0
                   </div>
                 </div>
                 <div id="dateAwaitingList"></div>
               </section>
-              <section class="de-panel">
-                <div class="de-panel-header">
+              <section class="queue-column">
+                <div class="queue-head">
                   <div>
-                    <h2>Attended</h2>
-                    <div class="de-panel-sub">
+                    <h2 class="serif">Attended</h2>
+                    <div class="queue-sub">
                       Verified arrivals and follow-ups
                     </div>
                   </div>
-                  <div class="de-count-pill attended num" id="datePresentCount">
+                  <div class="queue-badge attended mono" id="datePresentCount">
                     0
                   </div>
                 </div>
@@ -1919,74 +2000,74 @@
             </div>
           </section>
 
-          <!-- PAGE 3: FOLLOW-UP QUEUE -->
-          <section class="page-view" id="view-followups">
-            <div class="fu-summary-grid">
-              <div class="fu-stat-card">
-                <span class="label">Total Scheduled</span>
-                <span class="count num" id="fuTotalCount">0</span>
+          <section class="view-pane" id="view-followups">
+            <div class="recall-strip">
+              <div class="recall-cell">
+                <span class="lbl">Total Scheduled</span>
+                <span class="val serif" id="fuTotalCount">0</span>
               </div>
-              <div class="fu-stat-card">
-                <span class="label">+7 Days Review</span>
+              <div class="recall-cell">
+                <span class="lbl">+7 Days Review</span>
                 <span
-                  class="count num"
-                  style="color: var(--primary)"
+                  class="val serif"
+                  style="color: var(--accent)"
                   id="fu7Count"
                   >0</span
                 >
               </div>
-              <div class="fu-stat-card">
-                <span class="label">+14 Days Review</span>
+              <div class="recall-cell">
+                <span class="lbl">+14 Days Review</span>
                 <span
-                  class="count num"
+                  class="val serif"
                   style="color: var(--info-ink)"
                   id="fu14Count"
                   >0</span
                 >
               </div>
-              <div class="fu-stat-card">
-                <span class="label">+28 Days Review</span>
+              <div class="recall-cell">
+                <span class="lbl">+28 Days Review</span>
                 <span
-                  class="count num"
+                  class="val serif"
                   style="color: var(--ok-ink)"
                   id="fu28Count"
                   >0</span
                 >
               </div>
             </div>
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title-group">
-                  <h2>Scheduled Follow-Up Registry</h2>
+
+            <div class="ledger-sheet">
+              <div class="ledger-toolbar">
+                <div class="ledger-heading">
+                  <h2 class="serif">Scheduled Follow-Up Registry</h2>
                   <span
                     >Persisted in Neon PostgreSQL when reception marks patients
                     Present</span
                   >
                 </div>
-                <div class="seg-tabs">
+                <div class="pill-switch">
                   <button
-                    class="seg-tab active"
+                    class="pill-opt active"
                     id="fu-tab-ALL"
                     onclick="setFollowupFilter('ALL')"
                   >
                     All Intervals
                   </button>
                   <button
-                    class="seg-tab"
+                    class="pill-opt"
                     id="fu-tab-7"
                     onclick="setFollowupFilter(7)"
                   >
                     +7 Days
                   </button>
                   <button
-                    class="seg-tab"
+                    class="pill-opt"
                     id="fu-tab-14"
                     onclick="setFollowupFilter(14)"
                   >
                     +14 Days
                   </button>
                   <button
-                    class="seg-tab"
+                    class="pill-opt"
                     id="fu-tab-28"
                     onclick="setFollowupFilter(28)"
                   >
@@ -1994,7 +2075,7 @@
                   </button>
                 </div>
               </div>
-              <div class="table-wrap">
+              <div class="table-scroll">
                 <table>
                   <thead>
                     <tr>
@@ -2013,60 +2094,293 @@
             </div>
           </section>
 
-          <!-- PAGE 4: CONSULTANTS & DESK -->
-          <section class="page-view" id="view-consultants">
+          <section class="view-pane" id="view-consultants">
             <div>
               <div
                 style="
                   display: flex;
                   justify-content: space-between;
-                  align-items: center;
-                  margin-bottom: 12px;
+                  align-items: baseline;
+                  margin-bottom: 14px;
                 "
               >
-                <h2 style="font-size: 15px; font-weight: 700">
-                  OPD Consultants & Slot Utilization
+                <h2 class="serif" style="font-size: 23px; font-weight: 400">
+                  OPD Consultants & Slot Allocation
                 </h2>
                 <span style="font-size: 12.5px; color: var(--ink-muted)"
                   >20-minute consultation blocks</span
                 >
               </div>
-              <div class="doctor-cards-grid" id="doctorCardsGrid"></div>
+              <div class="consultant-grid" id="doctorCardsGrid"></div>
             </div>
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title-group">
-                  <h2>Live Reception Escalations</h2>
+
+            <div class="ledger-sheet">
+              <div class="ledger-toolbar">
+                <div class="ledger-heading">
+                  <h2 class="serif">Live Reception Escalations</h2>
                   <span
                     >Patients requesting human desk assistance on WhatsApp</span
                   >
                 </div>
-                <span class="badge open num" id="handoffHeaderBadge"
+                <span class="status-chip open mono" id="handoffHeaderBadge"
                   >0 Open</span
                 >
               </div>
-              <div class="handoff-grid" id="handoffGrid"></div>
+              <div class="desk-grid" id="handoffGrid"></div>
+            </div>
+          </section>
+
+          <section class="view-pane" id="view-analytics">
+            <div class="analytics-bar">
+              <div style="font-size: 13px; color: var(--ink-muted)">
+                Live telemetry computed from Neon PostgreSQL
+                <span class="mono" id="anWindowLabel"
+                  >(All Active OPD Dates)</span
+                >
+              </div>
+              <div
+                class="pill-switch"
+                role="group"
+                aria-label="Analytics time window"
+              >
+                <button
+                  class="pill-opt active"
+                  id="an-win-ALL"
+                  onclick="setAnalyticsWindow('ALL')"
+                >
+                  All Active Dates
+                </button>
+                <button
+                  class="pill-opt"
+                  id="an-win-TODAY"
+                  onclick="setAnalyticsWindow('TODAY')"
+                >
+                  Today (IST)
+                </button>
+                <button
+                  class="pill-opt"
+                  id="an-win-7D"
+                  onclick="setAnalyticsWindow('7D')"
+                >
+                  Next 7 Days
+                </button>
+              </div>
+            </div>
+
+            <div class="telemetry-strip">
+              <div class="metric-cell hero-metric">
+                <div class="metric-head">
+                  <span>Projected OPD Revenue</span>
+                  <span class="mono" id="anRealizedRev">₹0 realized</span>
+                </div>
+                <div class="metric-figure-row">
+                  <span class="metric-figure serif" id="anProjectedRev"
+                    >₹0</span
+                  >
+                  <span class="metric-note mono" id="anAvgFee"
+                    >₹0 avg/visit</span
+                  >
+                </div>
+                <div class="meter-rail">
+                  <div class="meter-bar" id="anRevBar" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="metric-cell">
+                <div class="metric-head">
+                  <span>Show-Up Conversion</span>
+                </div>
+                <div class="metric-figure-row">
+                  <span class="metric-figure serif" id="anShowRate">0%</span>
+                  <span class="metric-note ok mono" id="anShowCounts"
+                    >0 / 0 arrived</span
+                  >
+                </div>
+                <div class="meter-rail">
+                  <div
+                    class="meter-bar ok"
+                    id="anShowBar"
+                    style="width: 0%"
+                  ></div>
+                </div>
+              </div>
+
+              <div class="metric-cell">
+                <div class="metric-head">
+                  <span>Recall Adherence</span>
+                </div>
+                <div class="metric-figure-row">
+                  <span class="metric-figure serif" id="anRecallRate">0%</span>
+                  <span class="metric-note info mono" id="anRecallCounts"
+                    >0 follow-ups</span
+                  >
+                </div>
+                <div class="meter-rail">
+                  <div
+                    class="meter-bar info"
+                    id="anRecallBar"
+                    style="width: 0%"
+                  ></div>
+                </div>
+              </div>
+
+              <div class="metric-cell">
+                <div class="metric-head">
+                  <span>Desk Resolution SLA</span>
+                </div>
+                <div class="metric-figure-row">
+                  <span class="metric-figure serif" id="anDeskRate">100%</span>
+                  <span class="metric-note mono" id="anDeskCounts">0 open</span>
+                </div>
+                <div class="meter-rail">
+                  <div
+                    class="meter-bar warn"
+                    id="anDeskBar"
+                    style="width: 100%"
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="analytics-layout">
+              <div class="analytics-panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="serif">Daily Booking &amp; Arrival Volume</h2>
+                    <p>
+                      Booked OPD capacity split by verified arrivals vs.
+                      awaiting check-in
+                    </p>
+                  </div>
+                  <div class="chart-legend">
+                    <span class="legend-item"
+                      ><span
+                        class="legend-swatch"
+                        style="background: var(--accent)"
+                      ></span
+                      >Present</span
+                    >
+                    <span class="legend-item"
+                      ><span
+                        class="legend-swatch"
+                        style="background: var(--accent-rule)"
+                      ></span
+                      >Awaiting</span
+                    >
+                  </div>
+                </div>
+                <div class="daily-chart" id="anDailyChart"></div>
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    font-size: 12px;
+                    color: var(--ink-muted);
+                  "
+                  id="anChartFootnote"
+                >
+                  <span
+                    >Hover any date column to inspect exact slot capacity</span
+                  >
+                  <span class="mono" id="anPeakDayNote">Peak day: —</span>
+                </div>
+              </div>
+
+              <div class="analytics-panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="serif">Patient Age &amp; Recall Cadence</h2>
+                    <p>
+                      Demographic spread and 7 / 14 / 28-day follow-up split
+                    </p>
+                  </div>
+                </div>
+                <div class="cohort-list" id="anCohortList"></div>
+                <div
+                  style="border-top: 1px solid var(--rule); padding-top: 14px"
+                >
+                  <div
+                    style="
+                      font-size: 12px;
+                      font-weight: 600;
+                      color: var(--ink-muted);
+                      margin-bottom: 10px;
+                    "
+                  >
+                    Recall Interval Breakdown
+                  </div>
+                  <div class="tag-row" id="anRecallPills"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="analytics-layout">
+              <div class="ledger-sheet">
+                <div class="ledger-toolbar">
+                  <div class="ledger-heading">
+                    <h2 class="serif">Consultant Revenue &amp; Utilization</h2>
+                    <span>Fee yield and slot fill rate per specialist</span>
+                  </div>
+                </div>
+                <div class="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Consultant</th>
+                        <th>Fill Rate</th>
+                        <th>Attended</th>
+                        <th style="text-align: right">Projected Fee</th>
+                      </tr>
+                    </thead>
+                    <tbody id="anDoctorTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="analytics-panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="serif">OPD Shift Demand</h2>
+                    <p>Booking concentration across clinic hours (IST)</p>
+                  </div>
+                </div>
+                <div class="shift-grid" id="anShiftGrid"></div>
+                <div class="advisory-strip" id="anCapacityInsight">
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="var(--accent)"
+                    stroke-width="2"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 8v5M12 16h.01" />
+                  </svg>
+                  <span id="anInsightText"
+                    >Analyzing OPD slot utilization...</span
+                  >
+                </div>
+              </div>
             </div>
           </section>
         </main>
       </div>
     </div>
 
-    <!-- Floating Undo Toast -->
-    <div class="toast" id="toastBar" role="status" aria-live="polite">
+    <div class="toast-banner" id="toastBar" role="status" aria-live="polite">
       <span id="toastText">Action completed</span>
       <button id="toastUndoBtn" onclick="triggerToastUndo()">Undo</button>
     </div>
 
-    <!-- Role Switch Password Modal -->
     <div
-      class="modal-backdrop"
+      class="modal-scrim"
       id="roleModal"
       role="dialog"
       aria-modal="true"
       aria-labelledby="roleModalTitle"
     >
-      <div class="modal-box">
+      <div class="modal-panel">
         <div
           style="
             display: flex;
@@ -2075,7 +2389,11 @@
           "
         >
           <div>
-            <h3 id="roleModalTitle" style="font-size: 17px; font-weight: 700">
+            <h3
+              class="serif"
+              id="roleModalTitle"
+              style="font-size: 23px; font-weight: 400"
+            >
               Switch OPD Role
             </h3>
             <p
@@ -2089,7 +2407,7 @@
             </p>
           </div>
           <button
-            class="icon-btn sm"
+            class="btn-icon btn-sm"
             onclick="closeRoleModal()"
             aria-label="Close"
           >
@@ -2097,10 +2415,10 @@
           </button>
         </div>
 
-        <div class="role-seg">
+        <div class="role-choice-grid">
           <button
             type="button"
-            class="role-opt selected"
+            class="role-choice selected"
             id="opt-reception"
             onclick="selectTargetRole('reception')"
           >
@@ -2111,7 +2429,7 @@
           </button>
           <button
             type="button"
-            class="role-opt"
+            class="role-choice"
             id="opt-admin"
             onclick="selectTargetRole('admin')"
           >
@@ -2122,7 +2440,7 @@
           </button>
         </div>
 
-        <div class="field">
+        <div class="field-group">
           <label for="rolePasswordInput">Role Password</label>
           <input
             id="rolePasswordInput"
@@ -2131,18 +2449,73 @@
             onkeydown="if (event.key === 'Enter') submitRoleSwitch();"
           />
           <span style="font-size: 11.5px; color: var(--ink-muted)"
-            >Keys: <code>reception123</code> or <code>admin123</code></span
+            >Keys: <code class="mono">reception123</code> or
+            <code class="mono">admin123</code></span
           >
         </div>
 
-        <div class="role-err" id="roleErrorMsg">
+        <div class="error-note" id="roleErrorMsg">
           Invalid password for selected role.
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 8px">
           <button onclick="closeRoleModal()">Cancel</button>
-          <button class="primary" onclick="submitRoleSwitch()">
+          <button class="btn-primary" onclick="submitRoleSwitch()">
             Unlock Role
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="modal-scrim"
+      id="freshResetModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="freshResetTitle"
+    >
+      <div class="modal-panel">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+          "
+        >
+          <div>
+            <h3
+              class="serif"
+              id="freshResetTitle"
+              style="font-size: 23px; font-weight: 400"
+            >
+              Wipe Old Data &amp; Start Fresh
+            </h3>
+            <p
+              style="
+                font-size: 12.5px;
+                color: var(--ink-muted);
+                margin-top: 6px;
+              "
+            >
+              This drops existing Neon tables (<code class="mono">slots</code>,
+              <code class="mono">followups</code>,
+              <code class="mono">handoffs</code>,
+              <code class="mono">doctors</code>) and recreates clean open slots
+              ready for live WhatsApp bookings.
+            </p>
+          </div>
+          <button
+            class="btn-icon btn-sm"
+            onclick="closeFreshResetModal()"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px">
+          <button onclick="closeFreshResetModal()">Cancel</button>
+          <button class="btn-danger" onclick="executeFreshReset()">
+            Wipe &amp; Recreate Tables
           </button>
         </div>
       </div>
@@ -2182,8 +2555,10 @@
       let editingSlotId = null;
       let overviewFilter = "ALL";
       let followupFilter = "ALL";
+      let analyticsWindow = "ALL";
       let selectedDate = d0;
       let calOpen = false;
+      let calOriginalDate = null;
       let calYear = Number(d0.split("-")[0]);
       let calMonth = Number(d0.split("-")[1]) - 1;
       let promptSlotId = null;
@@ -2191,7 +2566,7 @@
       let toastTimer = null;
 
       const CAL_ICON =
-        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>';
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>';
       const SUN_ICON =
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
       const MOON_ICON =
@@ -2220,9 +2595,15 @@
           followups = data.followups || [];
           handoffs = data.handoffs || [];
           if (data.ist && data.ist.dateStr) {
+            const oldD0 = d0;
             d0 = data.ist.dateStr;
             d1 = addDays(d0, 1);
             d2 = addDays(d0, 2);
+            if (selectedDate === oldD0) {
+              selectedDate = d0;
+              calYear = Number(d0.split("-")[0]);
+              calMonth = Number(d0.split("-")[1]) - 1;
+            }
             document.getElementById("istClockBanner").innerHTML =
               `<strong>IST (${data.ist.timeStr}):</strong> Patients on WhatsApp see free slots from <strong>+2 hrs</strong> ahead.`;
           }
@@ -2252,7 +2633,7 @@
             ? "light"
             : "dark";
         document.documentElement.setAttribute("data-theme", next);
-        localStorage.setItem("citycare_theme_v3", next);
+        localStorage.setItem("citycare_theme_v4", next);
         syncThemeIcon();
       }
       syncThemeIcon();
@@ -2323,33 +2704,43 @@
 
       const PAGE_META = {
         overview: {
-          title: "OPD Overview",
+          title: "OPD Ledger",
           sub: "Real-time patient arrivals, slot utilization, and check-in actions",
         },
         dates: {
           title: "Date Explorer",
-          sub: "See who is booked and who has arrived, one day at a time",
+          sub: "Review daily clinic rosters and check in arriving patients",
         },
         followups: {
-          title: "Follow-Up Queue",
+          title: "Follow-Up Recall",
           sub: "Scheduled 7, 14, and 28-day recall appointments in Neon PostgreSQL",
         },
         consultants: {
           title: "Consultants & Desk",
           sub: "Doctor slot allocation and live WhatsApp reception escalations",
         },
+        analytics: {
+          title: "Clinical Analytics",
+          sub: "OPD slot utilization, projected consultation revenue, and patient flow metrics",
+        },
       };
 
       function switchPage(page) {
+        if (currentPage === "dates" && page !== "dates") {
+          calOpen = false;
+          calOriginalDate = null;
+        }
         currentPage = page;
-        ["overview", "dates", "followups", "consultants"].forEach((p) => {
-          document
-            .getElementById(`nav-${p}`)
-            .classList.toggle("active", p === page);
-          document
-            .getElementById(`view-${p}`)
-            .classList.toggle("active", p === page);
-        });
+        ["overview", "dates", "followups", "consultants", "analytics"].forEach(
+          (p) => {
+            document
+              .getElementById(`nav-${p}`)
+              .classList.toggle("active", p === page);
+            document
+              .getElementById(`view-${p}`)
+              .classList.toggle("active", p === page);
+          },
+        );
         document.getElementById("pageTitle").textContent =
           PAGE_META[page].title;
         document.getElementById("pageSubtitle").textContent =
@@ -2371,9 +2762,6 @@
         }
       }
 
-      /* =========================================================
-       ROLE SWITCHING (RECEPTION vs ADMIN)
-    ========================================================= */
       function openRoleModal(preferredRole) {
         const target =
           preferredRole ||
@@ -2415,9 +2803,8 @@
           localStorage.setItem("citycare_role_v1", currentRole);
           localStorage.setItem("citycare_role_key_v1", roleKey);
           editingSlotId = null;
-          if (currentRole !== "admin") {
+          if (currentRole !== "admin")
             document.getElementById("slotDrawer").classList.remove("open");
-          }
           closeRoleModal();
           await loadServerState(false);
           showToast(
@@ -2437,7 +2824,7 @@
         const isAdmin = currentRole === "admin";
         const badge = document.getElementById("sidebarRoleBadge");
         badge.textContent = isAdmin ? "Admin" : "Reception";
-        badge.className = `role-pill ${isAdmin ? "admin" : "reception"}`;
+        badge.className = `role-tag ${isAdmin ? "admin" : "reception"}`;
         document.getElementById("sidebarRoleHint").textContent = isAdmin
           ? "Full access: publish, edit & remove future slots."
           : "Check-ins, follow-ups & slot release unlocked.";
@@ -2447,17 +2834,43 @@
         document.getElementById("publishSlotsBtn").style.display = isAdmin
           ? "inline-flex"
           : "none";
+        const wipeBtn = document.getElementById("wipeFreshBtn");
+        if (wipeBtn) wipeBtn.style.display = isAdmin ? "inline-flex" : "none";
       }
 
-      /* =========================================================
-       ADMIN FUTURE SLOT EDIT & REMOVE (LIVE API)
-    ========================================================= */
+      function openFreshResetModal() {
+        if (currentRole !== "admin") {
+          openRoleModal("admin");
+          return;
+        }
+        document.getElementById("freshResetModal").classList.add("open");
+      }
+      function closeFreshResetModal() {
+        document.getElementById("freshResetModal").classList.remove("open");
+      }
+
+      async function executeFreshReset() {
+        try {
+          const res = await api("/api/admin/reset-fresh", { method: "POST" });
+          closeFreshResetModal();
+          promptSlotId = null;
+          editingSlotId = null;
+          await loadServerState(false);
+          showToast(
+            res.message || "Database wiped and restarted with fresh tables.",
+            null,
+          );
+        } catch (err) {
+          showToast(err.message, null);
+        }
+      }
+
       function startEditSlot(slotId) {
-        if (currentRole !== "admin") return;
-        editingSlotId = slotId;
-        renderOverviewTable();
+        if (currentRole === "admin") {
+          editingSlotId = slotId;
+          renderOverviewTable();
+        }
       }
-
       function cancelEditSlot() {
         editingSlotId = null;
         renderOverviewTable();
@@ -2486,7 +2899,7 @@
           editingSlotId = null;
           await loadServerState(false);
           showToast(
-            `Updated future slot ${slotId} (${newDate} at ${newTime}).`,
+            `Updated slot ${slotId} (${newDate} at ${newTime}).`,
             async () => {
               await api(`/api/admin/slots/${slotId}`, {
                 method: "PATCH",
@@ -2508,7 +2921,7 @@
           if (editingSlotId === slotId) editingSlotId = null;
           await loadServerState(false);
           showToast(
-            `Removed unbooked slot ${removed.slot_id} (${removed.date} ${removed.time}).`,
+            `Removed slot ${removed.slot_id} (${removed.date} ${removed.time}).`,
             async () => {
               await api("/api/admin/slots/bulk", {
                 method: "POST",
@@ -2527,9 +2940,6 @@
         }
       }
 
-      /* =========================================================
-       CORE ACTIONS + UNDO HANDLERS (LIVE NEON API)
-    ========================================================= */
       async function markPresent(slotId) {
         const slot = slots.find((s) => s.slot_id === slotId);
         if (!slot || slot.status !== "Booked") return;
@@ -2541,7 +2951,7 @@
           promptSlotId = slotId;
           await loadServerState(false);
           showToast(
-            `${slot.patient_name} marked Present — select a follow-up interval below.`,
+            `${slot.patient_name} marked Present — choose a follow-up interval below.`,
             () => undoMarkPresent(slotId),
           );
         } catch (err) {
@@ -2584,7 +2994,7 @@
           promptSlotId = null;
           await loadServerState(false);
           showToast(
-            `Follow-up scheduled for ${slot.patient_name} in +${days} days (${created.followup_date}). Saved to Neon.`,
+            `Follow-up scheduled for ${slot.patient_name} in +${days} days (${created.followup_date}).`,
             () => undoFollowup(created.followup_code, previousRecord),
           );
         } catch (err) {
@@ -2673,11 +3083,10 @@
           showToast(
             `Published ${createdIds.length} new slots on ${date}.`,
             async () => {
-              for (const id of createdIds) {
+              for (const id of createdIds)
                 await api(`/api/admin/slots/${id}`, { method: "DELETE" }).catch(
                   () => {},
                 );
-              }
               await loadServerState(false);
             },
           );
@@ -2705,9 +3114,6 @@
         }
       }
 
-      /* =========================================================
-       RENDERERS
-    ========================================================= */
       function setOverviewFilter(filter) {
         overviewFilter = filter;
         ["ALL", "Booked", "Present", "Free"].forEach((f) => {
@@ -2747,7 +3153,7 @@
         const tbody = document.getElementById("overviewBody");
         if (!filtered.length) {
           tbody.innerHTML =
-            '<tr><td colspan="6" class="empty-state">No slots match the selected filter.</td></tr>';
+            '<tr><td colspan="6" class="empty-block">No OPD slots match the active filter.</td></tr>';
           return;
         }
 
@@ -2758,33 +3164,33 @@
             const isPresent = isBooked && s.attendance_status === "Present";
             const fu = followups.find((f) => f.source_slot_id === s.slot_id);
 
-            let badgeHtml = `<span class="badge free"><span class="badge-dot"></span>Free</span>`;
+            let badgeHtml = `<span class="status-chip free"><span class="status-dot"></span>Free</span>`;
             if (isPresent) {
-              badgeHtml = `<span class="badge present"><span class="badge-dot"></span>Present ✓</span>`;
+              badgeHtml = `<span class="status-chip present"><span class="status-dot"></span>Present ✓</span>`;
               if (fu)
-                badgeHtml += ` <span class="badge followup num">+${fu.interval_days}d (${fu.followup_date})</span>`;
+                badgeHtml += ` <span class="status-chip followup mono">+${fu.interval_days}d · ${fu.followup_date}</span>`;
             } else if (isBooked) {
-              badgeHtml = `<span class="badge booked"><span class="badge-dot"></span>Booked</span>`;
+              badgeHtml = `<span class="status-chip booked"><span class="status-dot"></span>Booked</span>`;
             }
 
-            let actionsHtml = `<span style="color:var(--ink-faint); font-size:12px;">Open for WhatsApp</span>`;
+            let actionsHtml = `<span style="color:var(--ink-faint); font-size:12.5px;">Open on WhatsApp</span>`;
             if (!isBooked && currentRole === "admin") {
               actionsHtml = `
             <div style="display:inline-flex; gap:6px;">
-              <button class="sm" onclick="startEditSlot('${s.slot_id}')">Edit Slot</button>
-              <button class="sm danger-btn" onclick="removeFutureSlot('${s.slot_id}')">Remove</button>
+              <button class="btn-sm" onclick="startEditSlot('${s.slot_id}')">Edit</button>
+              <button class="btn-sm btn-danger" onclick="removeFutureSlot('${s.slot_id}')">Remove</button>
             </div>`;
             } else if (isBooked && !isPresent) {
               actionsHtml = `
             <div style="display:inline-flex; gap:6px;">
-              <button class="sm primary" onclick="markPresent('${s.slot_id}')">Mark Present</button>
-              <button class="sm warn-btn" onclick="releaseBooking('${s.slot_id}')">Release</button>
+              <button class="btn-sm btn-primary" onclick="markPresent('${s.slot_id}')">Mark Present</button>
+              <button class="btn-sm btn-warn" onclick="releaseBooking('${s.slot_id}')">Release</button>
             </div>`;
             } else if (isPresent) {
               actionsHtml = `
             <div style="display:inline-flex; gap:6px;">
-              <button class="sm info-btn" onclick="promptSlotId='${s.slot_id}'; renderOverviewTable();">${fu ? "Change Follow-Up" : "+ Follow-Up"}</button>
-              <button class="sm" onclick="undoMarkPresent('${s.slot_id}')">Undo Present</button>
+              <button class="btn-sm btn-info" onclick="promptSlotId='${s.slot_id}'; renderAll();">${fu ? "Change Recall" : "+ Follow-Up"}</button>
+              <button class="btn-sm" onclick="undoMarkPresent('${s.slot_id}')">Undo</button>
             </div>`;
             }
 
@@ -2793,11 +3199,11 @@
               !isBooked &&
               currentRole === "admin"
                 ? `
-          <tr class="followup-prompt-row">
+          <tr class="inline-drawer">
             <td colspan="6">
-              <div class="followup-prompt-box">
+              <div class="inline-drawer-flex">
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                  <strong style="font-size:13px;">Edit Slot ${s.slot_id}:</strong>
+                  <strong style="font-size:13px;">Edit Slot <span class="mono">${s.slot_id}</span>:</strong>
                   <select id="edit-doc-${s.slot_id}" aria-label="Consultant">
                     ${doctors.map((d) => `<option value="${d.doctor_id}" ${d.doctor_id === s.doctor_id ? "selected" : ""}>${d.name}</option>`).join("")}
                   </select>
@@ -2805,8 +3211,8 @@
                   <input id="edit-time-${s.slot_id}" type="time" value="${s.time}" />
                 </div>
                 <div style="display:flex; gap:8px;">
-                  <button class="sm primary" onclick="saveEditSlot('${s.slot_id}')">Save Slot</button>
-                  <button class="sm" onclick="cancelEditSlot()">Cancel</button>
+                  <button class="btn-sm btn-primary" onclick="saveEditSlot('${s.slot_id}')">Save Slot</button>
+                  <button class="btn-sm" onclick="cancelEditSlot()">Cancel</button>
                 </div>
               </div>
             </td>
@@ -2816,18 +3222,18 @@
             const promptRow =
               promptSlotId === s.slot_id && isPresent
                 ? `
-          <tr class="followup-prompt-row">
+          <tr class="inline-drawer">
             <td colspan="6">
-              <div class="followup-prompt-box">
-                <div class="followup-prompt-text">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                  <span><strong>${s.patient_name}</strong> checked in. Schedule next review with <strong>${doc.name}</strong>:</span>
+              <div class="inline-drawer-flex">
+                <div style="display:flex; align-items:center; gap:9px; font-size:13px;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                  <span><strong>${s.patient_name}</strong> checked in. Schedule recall with <strong>${doc.name}</strong>:</span>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <button class="sm primary" onclick="scheduleFollowup('${s.slot_id}', 7)">After 7 Days (${addDays(s.date, 7)})</button>
-                  <button class="sm primary" onclick="scheduleFollowup('${s.slot_id}', 14)">After 14 Days (${addDays(s.date, 14)})</button>
-                  <button class="sm primary" onclick="scheduleFollowup('${s.slot_id}', 28)">After 28 Days (${addDays(s.date, 28)})</button>
-                  <button class="sm" onclick="dismissFollowupPrompt()">Skip</button>
+                  <button class="btn-sm btn-primary" onclick="scheduleFollowup('${s.slot_id}', 7)">+7 Days (${addDays(s.date, 7)})</button>
+                  <button class="btn-sm btn-primary" onclick="scheduleFollowup('${s.slot_id}', 14)">+14 Days (${addDays(s.date, 14)})</button>
+                  <button class="btn-sm btn-primary" onclick="scheduleFollowup('${s.slot_id}', 28)">+28 Days (${addDays(s.date, 28)})</button>
+                  <button class="btn-sm" onclick="dismissFollowupPrompt()">Skip</button>
                 </div>
               </div>
             </td>
@@ -2836,17 +3242,17 @@
 
             return `
           <tr>
-            <td class="num"><strong>${s.time}</strong><br><span style="font-size:12px; color:var(--ink-faint);">${s.slot_id}</span></td>
-            <td class="num">${s.date}<br><span style="font-size:12px; color:var(--ink-muted);">${formatNiceDate(s.date)}</span></td>
+            <td class="mono"><strong>${s.time}</strong><br><span style="font-size:11.5px; color:var(--ink-faint);">${s.slot_id}</span></td>
+            <td class="mono">${s.date}<br><span style="font-family:'DM Sans',sans-serif; font-size:12px; color:var(--ink-muted);">${formatNiceDate(s.date)}</span></td>
             <td><strong>${doc.name}</strong><br><span style="font-size:12px; color:var(--ink-muted);">${doc.department}</span></td>
             <td>
               ${
                 isBooked
-                  ? `<div class="patient-cell">
-                     <div class="avatar">${getInitials(s.patient_name)}</div>
+                  ? `<div class="patient-lockup">
+                     <div class="monogram">${getInitials(s.patient_name || "Patient")}</div>
                      <div>
-                       <strong>${s.patient_name}</strong> ${s.patient_age ? `<span class="num" style="color:var(--ink-muted);">(${s.patient_age}y)</span>` : ""}<br>
-                       <span class="num" style="font-size:12px; color:var(--ink-muted);">${s.appointment_id} · +${s.patient_phone}</span>
+                       <strong>${s.patient_name || "WhatsApp Patient"}</strong> ${s.patient_age ? `<span class="mono" style="color:var(--ink-muted); font-size:12px;">(${s.patient_age}y)</span>` : ""}<br>
+                       <span class="mono" style="font-size:12px; color:var(--ink-muted);">${s.appointment_id || s.slot_id} · +${s.patient_phone || ""}</span>
                      </div>
                    </div>`
                   : '<span style="color:var(--ink-faint);">—</span>'
@@ -2862,43 +3268,44 @@
           .join("");
       }
 
+      /* =========================================================
+       DATE EXPLORER RENDERERS
+    ========================================================= */
+      function dayStatsFor(dt) {
+        const bookedRows = slots.filter(
+          (s) => s.date === dt && s.status === "Booked",
+        );
+        const presentCount = bookedRows.filter(
+          (s) => s.attendance_status === "Present",
+        ).length;
+        return {
+          booked: bookedRows.length,
+          present: presentCount,
+          wait: bookedRows.length - presentCount,
+        };
+      }
+
       function renderDateExplorer() {
         const quick = [d0, d1, d2];
         const quickLabels = [
-          `TODAY · ${parseLocal(d0).toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()}`,
-          `TOMORROW · ${parseLocal(d1).toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()}`,
-          parseLocal(d2)
-            .toLocaleDateString("en-US", { weekday: "short" })
-            .toUpperCase(),
+          `Today · ${parseLocal(d0).toLocaleDateString("en-US", { weekday: "short" })}`,
+          `Tomorrow · ${parseLocal(d1).toLocaleDateString("en-US", { weekday: "short" })}`,
+          parseLocal(d2).toLocaleDateString("en-US", { weekday: "long" }),
         ];
-
-        function dayStats(dt) {
-          const bookedRows = slots.filter(
-            (s) => s.date === dt && s.status === "Booked",
-          );
-          const presentCount = bookedRows.filter(
-            (s) => s.attendance_status === "Present",
-          ).length;
-          return {
-            booked: bookedRows.length,
-            present: presentCount,
-            wait: bookedRows.length - presentCount,
-          };
-        }
 
         let stripHtml = quick
           .map((dt, i) => {
-            const st = dayStats(dt);
+            const st = dayStatsFor(dt);
             const displayDate = parseLocal(dt).toLocaleDateString("en-GB", {
               day: "numeric",
               month: "short",
               year: "numeric",
             });
             return `
-          <button class="date-card ${selectedDate === dt ? "active" : ""}" data-pick="${dt}" aria-pressed="${selectedDate === dt}">
-            <div class="date-card-kicker">${quickLabels[i]}</div>
-            <div class="date-card-main num">${displayDate}</div>
-            <div class="date-card-stats num">${st.booked} booked · <span class="present-hl">${st.present} present</span></div>
+          <button class="day-tile ${selectedDate === dt ? "active" : ""}" data-pick="${dt}" aria-pressed="${selectedDate === dt}">
+            <div class="day-kicker">${quickLabels[i]}</div>
+            <div class="day-headline serif">${displayDate}</div>
+            <div class="day-tally mono">${st.booked} booked · <span class="present-hl">${st.present} present</span></div>
           </button>
         `;
           })
@@ -2907,34 +3314,36 @@
         const isCustom = !quick.includes(selectedDate);
         let customCardHtml = "";
         if (isCustom) {
-          const st = dayStats(selectedDate);
-          const wk = parseLocal(selectedDate)
-            .toLocaleDateString("en-US", { weekday: "short" })
-            .toUpperCase();
+          const st = dayStatsFor(selectedDate);
+          const wk = parseLocal(selectedDate).toLocaleDateString("en-US", {
+            weekday: "long",
+          });
           const displayDate = parseLocal(selectedDate).toLocaleDateString(
             "en-GB",
-            { day: "numeric", month: "short", year: "numeric" },
+            {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            },
           );
           customCardHtml = `
-          <button class="date-card active" id="calOpener" aria-haspopup="dialog" aria-expanded="${calOpen}" style="padding-right: 52px;">
-            <div class="date-card-kicker">${wk} · CUSTOM</div>
-            <div class="date-card-main num">${displayDate}</div>
-            <div class="date-card-stats num">${st.booked} booked · <span class="present-hl">${st.present} present</span></div>
+          <button class="day-tile active" id="calOpener" aria-haspopup="dialog" aria-expanded="${calOpen}" style="padding-right: 46px;">
+            <div class="day-kicker">${wk} · Custom</div>
+            <div class="day-headline serif">${displayDate}</div>
+            <div class="day-tally mono">${st.booked} booked · <span class="present-hl">${st.present} present</span></div>
           </button>
-          <button class="date-clear-btn" data-cal-clear aria-label="Clear custom date">×</button>
+          <button class="clear-day-btn" data-cal-clear aria-label="Clear custom date">×</button>
         `;
         } else {
           customCardHtml = `
-          <button class="date-card dash ${calOpen ? "active" : ""}" id="calOpener" aria-haspopup="dialog" aria-expanded="${calOpen}">
-            <div class="date-card-kicker" style="display:flex;align-items:center;gap:8px;">${CAL_ICON}Custom date</div>
-            <div class="date-card-main">${calOpen ? "Choose a date…" : "Pick a date"}</div>
+          <button class="day-tile dashed ${calOpen ? "active" : ""}" id="calOpener" aria-haspopup="dialog" aria-expanded="${calOpen}">
+            <div class="day-kicker" style="display:flex;align-items:center;gap:7px;">${CAL_ICON}Custom date</div>
+            <div class="day-headline serif">${calOpen ? "Choose a date…" : "Pick a date"}</div>
           </button>
         `;
         }
 
-        stripHtml += `<div class="pickwrap">${customCardHtml}${calOpen ? renderCalendarPopover(dayStats) : ""}</div>`;
-        if (isCustom)
-          stripHtml += `<button class="date-change-btn" data-cal-change>${CAL_ICON}Change date</button>`;
+        stripHtml += `<div class="cal-anchor">${customCardHtml}${calOpen ? renderCalendarPopover() : ""}</div>`;
         document.getElementById("dateCardsStrip").innerHTML = stripHtml;
 
         const dayBooked = slots.filter(
@@ -2963,12 +3372,15 @@
 
         const shortSelDate = parseLocal(selectedDate).toLocaleDateString(
           "en-GB",
-          { day: "numeric", month: "short" },
+          {
+            day: "numeric",
+            month: "short",
+          },
         );
         document.getElementById("dateFutureNotice").innerHTML = isFuture
-          ? `<div class="future-notice">
-             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
-             <span>This is a future date. You can review bookings now. <b>Check-in opens on ${shortSelDate}.</b></span>
+          ? `<div class="advisory-strip">
+             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+             <span>Future clinic date — review bookings now. <b>Check-in opens on ${shortSelDate}.</b></span>
            </div>`
           : "";
 
@@ -2987,21 +3399,21 @@
                     f.patient_name === s.patient_name,
                 );
                 const noteChip = inboundFu
-                  ? `<div class="de-fu-chip num">${inboundFu.interval_days}-day follow-up from ${parseLocal(inboundFu.visit_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</div>`
+                  ? `<div class="queue-tag mono">${inboundFu.interval_days}-day recall from ${parseLocal(inboundFu.visit_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</div>`
                   : "";
                 return `
-              <div class="de-row">
-                <div class="de-time num">${s.time}</div>
-                <div class="de-info">
-                  <div class="de-patient">${s.patient_name}</div>
-                  <div class="de-meta">${s.appointment_id} · ${doc.name}, ${doc.department}</div>
+              <div class="queue-item">
+                <div class="queue-time mono">${s.time}</div>
+                <div class="queue-body">
+                  <div class="queue-name">${s.patient_name}</div>
+                  <div class="queue-meta">${s.appointment_id} · ${doc.name}, ${doc.department}</div>
                   ${noteChip}
                 </div>
-                <button class="de-btn-present" onclick="markPresent('${s.slot_id}')" ${isFuture ? 'disabled title="Check-in opens on the day"' : ""}>Mark present</button>
+                <button class="btn-primary" onclick="markPresent('${s.slot_id}')" ${isFuture ? 'disabled title="Check-in opens on the day"' : ""}>Mark present</button>
               </div>`;
               })
               .join("")
-          : `<div class="empty-state"><strong>Nobody waiting</strong><div style="margin-top:4px;">${dayBooked.length ? "Everyone has arrived." : "No bookings for this date."}</div></div>`;
+          : `<div class="empty-block"><strong>Nobody waiting</strong><div style="margin-top:4px;">${dayBooked.length ? "Everyone has arrived." : "No bookings for this date."}</div></div>`;
 
         document.getElementById("dateAttendedList").innerHTML = attended.length
           ? attended
@@ -3017,27 +3429,27 @@
                     })
                   : "";
                 return `
-              <div class="de-row">
-                <div class="de-time num">${s.time}</div>
-                <div class="de-info">
-                  <div class="de-patient">${s.patient_name}</div>
-                  <div class="de-meta">${doc.name}</div>
-                  ${fu ? `<div class="de-fu-chip num">Follow-up in ${fu.interval_days} days · ${fuDateFormatted}</div>` : ""}
+              <div class="queue-item">
+                <div class="queue-time mono">${s.time}</div>
+                <div class="queue-body">
+                  <div class="queue-name">${s.patient_name}</div>
+                  <div class="queue-meta">${doc.name}</div>
+                  ${fu ? `<div class="queue-tag mono">Recall in ${fu.interval_days} days · ${fuDateFormatted}</div>` : ""}
                 </div>
-                <select class="de-fu-select" aria-label="Follow-up for ${s.patient_name}" onchange="handleDateFollowupSelect('${s.slot_id}', this.value)">
+                <select aria-label="Follow-up for ${s.patient_name}" onchange="handleDateFollowupSelect('${s.slot_id}', this.value)">
                   <option value="" ${!fu ? "selected" : ""}>No follow-up</option>
-                  <option value="7" ${fu && fu.interval_days === 7 ? "selected" : ""}>In 7 days</option>
-                  <option value="14" ${fu && fu.interval_days === 14 ? "selected" : ""}>In 14 days</option>
-                  <option value="28" ${fu && fu.interval_days === 28 ? "selected" : ""}>In 28 days</option>
+                  <option value="7" ${fu && Number(fu.interval_days) === 7 ? "selected" : ""}>In 7 days</option>
+                  <option value="14" ${fu && Number(fu.interval_days) === 14 ? "selected" : ""}>In 14 days</option>
+                  <option value="28" ${fu && Number(fu.interval_days) === 28 ? "selected" : ""}>In 28 days</option>
                 </select>
-                <button class="de-btn-undo" onclick="undoMarkPresent('${s.slot_id}')">Undo</button>
+                <button onclick="undoMarkPresent('${s.slot_id}')">Undo</button>
               </div>`;
               })
               .join("")
-          : '<div class="empty-state"><strong>No arrivals yet</strong><div style="margin-top:4px;">Patients appear here once they are marked present.</div></div>';
+          : '<div class="empty-block"><strong>No arrivals yet</strong><div style="margin-top:4px;">Patients appear here once they are marked present.</div></div>';
       }
 
-      function renderCalendarPopover(dayStats) {
+      function renderCalendarPopover() {
         const first = new Date(calYear, calMonth, 1);
         const totalDays = new Date(calYear, calMonth + 1, 0).getDate();
         const lead = (first.getDay() + 6) % 7;
@@ -3053,46 +3465,48 @@
             isoStr === d0 ? "t" : "",
             isoStr === selectedDate ? "sel" : "",
           ].join(" ");
-          cells += `<button class="cal-dy ${cls}" data-cal-day="${isoStr}" ${isPast ? "disabled" : ""}>${d}<i class="${hasBookings ? "" : "e"}"></i></button>`;
+          cells += `<button type="button" class="cal-cell ${cls}" data-cal-day="${isoStr}" ${isPast ? "disabled" : ""} aria-label="${isoStr}">${d}<i class="${hasBookings ? "" : "e"}"></i></button>`;
         }
 
-        const st = dayStats(selectedDate);
+        const st = dayStatsFor(selectedDate);
         const monthLabel = new Date(calYear, calMonth, 1).toLocaleDateString(
           "en-GB",
-          { month: "long", year: "numeric" },
+          {
+            month: "long",
+            year: "numeric",
+          },
         );
         const firstOfCalMonth = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-01`;
         const prevDisabled = firstOfCalMonth <= `${d0.slice(0, 8)}01`;
 
         return `
-        <div class="cal-popover" role="dialog" aria-label="Choose a date">
-          <div class="cal-mh">
-            <button class="cal-nv" data-cal-month="-1" aria-label="Previous month" ${prevDisabled ? "disabled" : ""}>‹</button>
+        <div class="cal-dropdown" role="dialog" aria-label="Choose a date">
+          <div class="cal-top">
+            <button type="button" class="cal-arrow" data-cal-month="-1" aria-label="Previous month" ${prevDisabled ? "disabled" : ""}>‹</button>
             <span>${monthLabel}</span>
-            <button class="cal-nv" data-cal-month="1" aria-label="Next month">›</button>
+            <button type="button" class="cal-arrow" data-cal-month="1" aria-label="Next month">›</button>
           </div>
-          <div class="cal-presets">
-            <button class="cal-pre" data-cal-day="${d0}">Today</button>
-            <button class="cal-pre" data-cal-day="${d1}">Tomorrow</button>
-            <button class="cal-pre" data-cal-day="${nextMonday(d0)}">Next Monday</button>
-            <button class="cal-pre" data-cal-day="${addDays(d0, 7)}">In 1 week</button>
+          <div class="cal-quick">
+            <button type="button" class="cal-chip" data-cal-day="${d0}">Today</button>
+            <button type="button" class="cal-chip" data-cal-day="${d1}">Tomorrow</button>
+            <button type="button" class="cal-chip" data-cal-day="${nextMonday(d0)}">Next Monday</button>
+            <button type="button" class="cal-chip" data-cal-day="${addDays(d0, 7)}">In 1 week</button>
           </div>
-          <div class="cal-grid">
+          <div class="cal-matrix">
             ${"MTWTFSS"
               .split("")
-              .map((w) => `<div class="cal-dw">${w}</div>`)
+              .map((w) => `<div class="cal-dow">${w}</div>`)
               .join("")}
             ${cells}
           </div>
-          <div class="cal-legend"><i></i>Date has bookings · past dates are unavailable</div>
-          <div class="cal-pf">
+          <div class="cal-foot">
             <div>
               <strong>${formatNiceDate(selectedDate)}</strong>
-              <div style="font-size:12.5px; color:var(--ink-muted); margin-top:2px;" class="num">${st.booked} booked</div>
+              <div style="font-size:12px; color:var(--ink-muted);" class="mono">${st.booked} booked</div>
             </div>
             <div style="display:flex; gap:8px;">
-              <button class="sm" data-cal-close>Cancel</button>
-              <button class="sm primary" data-cal-close>View day</button>
+              <button type="button" class="btn-sm" data-cal-cancel>Cancel</button>
+              <button type="button" class="btn-sm btn-primary" data-cal-apply>View day</button>
             </div>
           </div>
         </div>
@@ -3101,9 +3515,8 @@
 
       function handleDateFollowupSelect(slotId, val) {
         const days = Number(val);
-        if (days) {
-          scheduleFollowup(slotId, days);
-        } else {
+        if (days) scheduleFollowup(slotId, days);
+        else {
           const existing = followups.find((f) => f.source_slot_id === slotId);
           if (existing) undoFollowup(existing.followup_code);
         }
@@ -3117,48 +3530,92 @@
       }
 
       function closeCalPopover() {
+        if (calOriginalDate !== null) {
+          selectedDate = calOriginalDate;
+          const dt = parseLocal(selectedDate);
+          calYear = dt.getFullYear();
+          calMonth = dt.getMonth();
+        }
+        calOriginalDate = null;
         calOpen = false;
         renderDateExplorer();
-        const opener = document.getElementById("calOpener");
-        if (opener) opener.focus();
+      }
+
+      function applyCalDate() {
+        calOriginalDate = null;
+        calOpen = false;
+        renderDateExplorer();
       }
 
       document.addEventListener("click", (e) => {
         if (currentPage !== "dates") return;
+
         const btn = e.target.closest("button");
-        if (!btn) {
-          if (calOpen && !e.target.closest(".pickwrap")) closeCalPopover();
-          return;
+
+        if (btn) {
+          if (btn.dataset.pick) {
+            calOpen = false;
+            calOriginalDate = null;
+            chooseCalDate(btn.dataset.pick);
+            renderDateExplorer();
+            return;
+          }
+
+          if ("calClear" in btn.dataset) {
+            calOpen = false;
+            calOriginalDate = null;
+            chooseCalDate(d0);
+            renderDateExplorer();
+            return;
+          }
+
+          if (btn.id === "calOpener") {
+            if (!calOpen) {
+              calOriginalDate = selectedDate;
+              const dt = parseLocal(selectedDate);
+              calYear = dt.getFullYear();
+              calMonth = dt.getMonth();
+              calOpen = true;
+            } else {
+              closeCalPopover();
+              return;
+            }
+            renderDateExplorer();
+            return;
+          }
+
+          if (btn.dataset.calDay) {
+            chooseCalDate(btn.dataset.calDay);
+            renderDateExplorer();
+            return;
+          }
+
+          if (btn.dataset.calMonth) {
+            calMonth += Number(btn.dataset.calMonth);
+            if (calMonth > 11) {
+              calMonth = 0;
+              calYear++;
+            }
+            if (calMonth < 0) {
+              calMonth = 11;
+              calYear--;
+            }
+            renderDateExplorer();
+            return;
+          }
+
+          if ("calCancel" in btn.dataset) {
+            closeCalPopover();
+            return;
+          }
+
+          if ("calApply" in btn.dataset) {
+            applyCalDate();
+            return;
+          }
         }
-        if (btn.dataset.pick) {
-          chooseCalDate(btn.dataset.pick);
-          calOpen = false;
-          renderDateExplorer();
-        } else if (btn.id === "calOpener") {
-          calOpen = !calOpen;
-          renderDateExplorer();
-        } else if ("calChange" in btn.dataset) {
-          calOpen = true;
-          renderDateExplorer();
-        } else if ("calClear" in btn.dataset) {
-          chooseCalDate(d0);
-          calOpen = false;
-          renderDateExplorer();
-        } else if (btn.dataset.calDay) {
-          chooseCalDate(btn.dataset.calDay);
-          renderDateExplorer();
-        } else if (btn.dataset.calMonth) {
-          calMonth += Number(btn.dataset.calMonth);
-          if (calMonth > 11) {
-            calMonth = 0;
-            calYear++;
-          }
-          if (calMonth < 0) {
-            calMonth = 11;
-            calYear--;
-          }
-          renderDateExplorer();
-        } else if ("calClose" in btn.dataset) {
+
+        if (calOpen && !e.target.closest(".cal-anchor")) {
           closeCalPopover();
         }
       });
@@ -3198,7 +3655,7 @@
         const tbody = document.getElementById("followupBody");
         if (!list.length) {
           tbody.innerHTML =
-            '<tr><td colspan="7" class="empty-state">No follow-ups scheduled in this interval yet. Mark a patient Present on OPD Overview to schedule one.</td></tr>';
+            '<tr><td colspan="7" class="empty-block">No follow-ups scheduled in this interval yet. Mark a patient Present on OPD Ledger to schedule one.</td></tr>';
           return;
         }
 
@@ -3207,20 +3664,20 @@
             (f) => `
         <tr>
           <td>
-            <div class="patient-cell">
-              <div class="avatar">${getInitials(f.patient_name)}</div>
+            <div class="patient-lockup">
+              <div class="monogram">${getInitials(f.patient_name)}</div>
               <div>
                 <strong>${f.patient_name}</strong><br>
-                <span class="num" style="font-size:12px; color:var(--ink-muted);">+${f.patient_phone}</span>
+                <span class="mono" style="font-size:12px; color:var(--ink-muted);">+${f.patient_phone}</span>
               </div>
             </div>
           </td>
           <td><strong>${f.doctor_name}</strong><br><span style="font-size:12px; color:var(--ink-muted);">${f.department}</span></td>
-          <td class="num">${f.visit_date}<br><span style="font-size:12px; color:var(--ink-muted);">${f.appointment_id}</span></td>
-          <td><span class="badge followup num">+${f.interval_days} Days</span></td>
-          <td class="num"><strong>${f.followup_date}</strong><br><span style="font-size:12px; color:var(--ink-muted);">${formatNiceDate(f.followup_date)}</span></td>
-          <td><span class="badge present"><span class="badge-dot"></span>Auto-Reminder ${f.reminder_status || "Queued"}</span></td>
-          <td style="text-align:right;"><button class="sm warn-btn" onclick="undoFollowup('${f.followup_code}')">Undo Follow-Up</button></td>
+          <td class="mono">${f.visit_date}<br><span style="font-size:12px; color:var(--ink-muted);">${f.appointment_id}</span></td>
+          <td><span class="status-chip followup mono">+${f.interval_days} Days</span></td>
+          <td class="mono"><strong>${f.followup_date}</strong><br><span style="font-family:'DM Sans',sans-serif; font-size:12px; color:var(--ink-muted);">${formatNiceDate(f.followup_date)}</span></td>
+          <td><span class="status-chip present"><span class="status-dot"></span>Auto-Reminder ${f.reminder_status || "Queued"}</span></td>
+          <td style="text-align:right;"><button class="btn-sm btn-warn" onclick="undoFollowup('${f.followup_code}')">Undo</button></td>
         </tr>
       `,
           )
@@ -3237,32 +3694,32 @@
             const pct = total ? Math.round((booked / total) * 100) : 0;
 
             return `
-          <div class="doc-card">
-            <div class="doc-card-head">
+          <div class="consultant-card">
+            <div class="consultant-top">
               <div style="display:flex; gap:12px; align-items:center;">
-                <div class="doc-avatar">${getInitials(doc.name.replace("Dr. ", ""))}</div>
+                <div class="doc-monogram">${getInitials(doc.name.replace("Dr. ", ""))}</div>
                 <div>
-                  <h3 style="font-size:15px; font-weight:700;">${doc.name}</h3>
-                  <div style="font-size:12.5px; color:var(--ink-muted);">${doc.department} · ₹${doc.fee}</div>
+                  <h3 style="font-size:15.5px; font-weight:600;">${doc.name}</h3>
+                  <div style="font-size:12.5px; color:var(--ink-muted);">${doc.department} · <span class="mono">₹${doc.fee}</span></div>
                 </div>
               </div>
               ${
                 isAdmin
-                  ? `<button class="sm" onclick="toggleDrawer('${doc.doctor_id}')">+ Add Slots</button>`
-                  : `<span class="meta-chip" style="color:var(--ink-faint);">Admin-managed</span>`
+                  ? `<button class="btn-sm" onclick="toggleDrawer('${doc.doctor_id}')">+ Add Slots</button>`
+                  : `<span class="spec-tag" style="color:var(--ink-faint);">Admin-managed</span>`
               }
             </div>
-            <div class="doc-meta-pills">
-              <span class="meta-chip">OPD: ${doc.days}</span>
-              <span class="meta-chip">Lang: ${doc.languages}</span>
-              <span class="meta-chip num">${booked}/${total} Booked</span>
+            <div class="tag-row">
+              <span class="spec-tag">OPD: ${doc.days}</span>
+              <span class="spec-tag">Lang: ${doc.languages}</span>
+              <span class="spec-tag mono">${booked}/${total} Booked</span>
             </div>
             <div>
-              <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--ink-muted); margin-bottom:5px;">
+              <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--ink-muted); margin-bottom:6px;">
                 <span>Slot Occupancy</span>
-                <span class="num"><strong>${pct}%</strong></span>
+                <span class="mono"><strong>${pct}%</strong></span>
               </div>
-              <div class="progress-track"><div class="progress-fill ${pct >= 80 ? "warn" : ""}" style="width:${pct}%;"></div></div>
+              <div class="meter-rail"><div class="meter-bar ${pct >= 80 ? "warn" : ""}" style="width:${pct}%;"></div></div>
             </div>
           </div>
         `;
@@ -3272,89 +3729,398 @@
         const openCount = handoffs.filter((h) => h.status === "Open").length;
         document.getElementById("handoffHeaderBadge").textContent =
           `${openCount} Open`;
-        document.getElementById("handoffGrid").innerHTML = handoffs
-          .map(
-            (h) => `
-        <div class="handoff-card ${h.status === "Open" ? "open-alert" : ""}">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong class="num">+${h.phone}</strong>
-            <span class="badge ${h.status === "Open" ? "open" : "present"}">${h.status}</span>
+        document.getElementById("handoffGrid").innerHTML = handoffs.length
+          ? handoffs
+              .map(
+                (h) => `
+            <div class="desk-ticket ${h.status === "Open" ? "urgent" : ""}">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong class="mono">+${h.phone}</strong>
+                <span class="status-chip ${h.status === "Open" ? "open" : "present"}">${h.status}</span>
+              </div>
+              <p style="font-size:13.5px;">${h.message}</p>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                <span class="mono" style="font-size:11.5px; color:var(--ink-muted);">${h.time}</span>
+                ${h.status === "Open" ? `<button class="btn-sm btn-primary" onclick="resolveHandoff(${h.id})">Mark Resolved</button>` : ""}
+              </div>
+            </div>
+          `,
+              )
+              .join("")
+          : '<div class="empty-block" style="grid-column:1/-1;">No patient desk escalations logged yet.</div>';
+      }
+
+      function setAnalyticsWindow(win) {
+        analyticsWindow = win;
+        ["ALL", "TODAY", "7D"].forEach((w) => {
+          const btn = document.getElementById(`an-win-${w}`);
+          if (btn) btn.classList.toggle("active", w === win);
+        });
+        renderAnalytics();
+      }
+
+      function renderAnalytics() {
+        const end7d = addDays(d0, 7);
+        const scopedSlots = slots.filter((s) => {
+          if (analyticsWindow === "TODAY") return s.date === d0;
+          if (analyticsWindow === "7D") return s.date >= d0 && s.date <= end7d;
+          return true;
+        });
+
+        const windowLabels = {
+          ALL: "(All Active OPD Dates)",
+          TODAY: `(Today · ${d0})`,
+          "7D": `(${d0} to ${end7d})`,
+        };
+        document.getElementById("anWindowLabel").textContent =
+          windowLabels[analyticsWindow] || "";
+
+        const booked = scopedSlots.filter((s) => s.status === "Booked");
+        const present = booked.filter((s) => s.attendance_status === "Present");
+
+        let projectedRev = 0;
+        let realizedRev = 0;
+        booked.forEach((s) => {
+          const fee = Number(getDoctor(s.doctor_id).fee) || 0;
+          projectedRev += fee;
+          if (s.attendance_status === "Present") realizedRev += fee;
+        });
+
+        const avgFee = booked.length
+          ? Math.round(projectedRev / booked.length)
+          : 0;
+        const revPct = projectedRev
+          ? Math.round((realizedRev / projectedRev) * 100)
+          : 0;
+        document.getElementById("anProjectedRev").textContent =
+          `₹${projectedRev.toLocaleString("en-IN")}`;
+        document.getElementById("anRealizedRev").textContent =
+          `₹${realizedRev.toLocaleString("en-IN")} realized`;
+        document.getElementById("anAvgFee").textContent =
+          `₹${avgFee.toLocaleString("en-IN")} avg/visit`;
+        document.getElementById("anRevBar").style.width = `${revPct}%`;
+
+        const showRate = booked.length
+          ? Math.round((present.length / booked.length) * 100)
+          : 0;
+        document.getElementById("anShowRate").textContent = `${showRate}%`;
+        document.getElementById("anShowCounts").textContent =
+          `${present.length} / ${booked.length} arrived`;
+        document.getElementById("anShowBar").style.width = `${showRate}%`;
+
+        const scopedSlotIds = new Set(scopedSlots.map((s) => s.slot_id));
+        const scopedFollowups = followups.filter(
+          (f) =>
+            analyticsWindow === "ALL" || scopedSlotIds.has(f.source_slot_id),
+        );
+        const recallRate = present.length
+          ? Math.min(
+              Math.round((scopedFollowups.length / present.length) * 100),
+              100,
+            )
+          : 0;
+        document.getElementById("anRecallRate").textContent = `${recallRate}%`;
+        document.getElementById("anRecallCounts").textContent =
+          `${scopedFollowups.length} follow-ups`;
+        document.getElementById("anRecallBar").style.width = `${recallRate}%`;
+
+        const openHandoffs = handoffs.filter((h) => h.status === "Open").length;
+        const deskRate = handoffs.length
+          ? Math.round(
+              ((handoffs.length - openHandoffs) / handoffs.length) * 100,
+            )
+          : 100;
+        document.getElementById("anDeskRate").textContent = `${deskRate}%`;
+        document.getElementById("anDeskCounts").textContent =
+          `${openHandoffs} open of ${handoffs.length}`;
+        document.getElementById("anDeskBar").style.width = `${deskRate}%`;
+
+        const uniqueDates = Array.from(
+          new Set(scopedSlots.map((s) => s.date)),
+        ).sort();
+        const dailyStats = uniqueDates.map((dt) => {
+          const dayAll = scopedSlots.filter((s) => s.date === dt);
+          const dayBooked = dayAll.filter((s) => s.status === "Booked");
+          const dayPresent = dayBooked.filter(
+            (s) => s.attendance_status === "Present",
+          ).length;
+          const dayAwaiting = dayBooked.length - dayPresent;
+          return {
+            date: dt,
+            total: dayAll.length,
+            booked: dayBooked.length,
+            present: dayPresent,
+            awaiting: dayAwaiting,
+          };
+        });
+
+        const maxCap = Math.max(
+          ...dailyStats.map((d) => Math.max(d.total, d.booked)),
+          1,
+        );
+        const chartEl = document.getElementById("anDailyChart");
+        if (!dailyStats.length) {
+          chartEl.innerHTML =
+            '<div class="empty-block" style="width:100%;">No OPD slots scheduled in this date window.</div>';
+          document.getElementById("anPeakDayNote").textContent = "Peak day: —";
+        } else {
+          chartEl.innerHTML = dailyStats
+            .map((d) => {
+              const presentH = Math.round((d.present / maxCap) * 140);
+              const awaitingH = Math.round((d.awaiting / maxCap) * 140);
+              const shortLbl =
+                d.date === d0
+                  ? "Today"
+                  : parseLocal(d.date).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                    });
+              return `
+            <div class="day-col" title="${d.date}: ${d.present} present, ${d.awaiting} awaiting (${d.booked}/${d.total} slots booked)">
+              <span class="day-col-val mono">${d.booked}/${d.total}</span>
+              <div class="bar-stack-wrap">
+                <div class="bar-seg awaiting" style="height:${awaitingH}px;"></div>
+                <div class="bar-seg present" style="height:${presentH}px;"></div>
+              </div>
+              <span class="day-col-lbl mono">${shortLbl}</span>
+            </div>
+          `;
+            })
+            .join("");
+
+          const peak = [...dailyStats].sort((a, b) => b.booked - a.booked)[0];
+          document.getElementById("anPeakDayNote").textContent =
+            peak && peak.booked > 0
+              ? `Peak day: ${formatNiceDate(peak.date)} (${peak.booked} visits)`
+              : "Peak day: No bookings yet";
+        }
+
+        const ageGroups = [
+          {
+            label: "Pediatric (< 18 yrs)",
+            count: booked.filter(
+              (s) => s.patient_age && Number(s.patient_age) < 18,
+            ).length,
+          },
+          {
+            label: "Young Adult (18–35 yrs)",
+            count: booked.filter(
+              (s) =>
+                s.patient_age &&
+                Number(s.patient_age) >= 18 &&
+                Number(s.patient_age) <= 35,
+            ).length,
+          },
+          {
+            label: "Middle Age (36–55 yrs)",
+            count: booked.filter(
+              (s) =>
+                s.patient_age &&
+                Number(s.patient_age) >= 36 &&
+                Number(s.patient_age) <= 55,
+            ).length,
+          },
+          {
+            label: "Senior Care (55+ yrs)",
+            count: booked.filter(
+              (s) => s.patient_age && Number(s.patient_age) > 55,
+            ).length,
+          },
+        ];
+        const knownAges = ageGroups.reduce((sum, g) => sum + g.count, 0) || 1;
+        document.getElementById("anCohortList").innerHTML = ageGroups
+          .map((g) => {
+            const pct = booked.length
+              ? Math.round((g.count / knownAges) * 100)
+              : 0;
+            return `
+          <div class="cohort-row">
+            <div class="cohort-meta">
+              <span>${g.label}</span>
+              <span class="mono" style="color:var(--ink-muted);"><strong>${g.count}</strong> (${pct}%)</span>
+            </div>
+            <div class="meter-rail"><div class="meter-bar" style="width:${pct}%;"></div></div>
           </div>
-          <p style="font-size:13px;">${h.message}</p>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-            <span class="num" style="font-size:11.5px; color:var(--ink-muted);">${h.time}</span>
-            ${h.status === "Open" ? `<button class="sm primary" onclick="resolveHandoff(${h.id})">Mark Resolved</button>` : ""}
-          </div>
-        </div>
-      `,
-          )
+        `;
+          })
           .join("");
+
+        const c7 = scopedFollowups.filter(
+          (f) => Number(f.interval_days) === 7,
+        ).length;
+        const c14 = scopedFollowups.filter(
+          (f) => Number(f.interval_days) === 14,
+        ).length;
+        const c28 = scopedFollowups.filter(
+          (f) => Number(f.interval_days) === 28,
+        ).length;
+        document.getElementById("anRecallPills").innerHTML = `
+        <span class="status-chip followup mono">+7d: ${c7}</span>
+        <span class="status-chip followup mono">+14d: ${c14}</span>
+        <span class="status-chip followup mono">+28d: ${c28}</span>
+        `;
+
+        const docTbody = document.getElementById("anDoctorTableBody");
+        if (!doctors.length) {
+          docTbody.innerHTML =
+            '<tr><td colspan="4" class="empty-block">No consultants configured.</td></tr>';
+        } else {
+          docTbody.innerHTML = doctors
+            .map((doc) => {
+              const docAll = scopedSlots.filter(
+                (s) => s.doctor_id === doc.doctor_id,
+              );
+              const docBooked = docAll.filter((s) => s.status === "Booked");
+              const docPresent = docBooked.filter(
+                (s) => s.attendance_status === "Present",
+              );
+              const fillRate = docAll.length
+                ? Math.round((docBooked.length / docAll.length) * 100)
+                : 0;
+              const fee = docBooked.length * (Number(doc.fee) || 0);
+              return `
+              <tr>
+                <td>
+                  <strong>${doc.name}</strong><br>
+                  <span style="font-size:12px; color:var(--ink-muted);">${doc.department}</span>
+                </td>
+                <td>
+                  <div class="mono" style="margin-bottom:4px;">${fillRate}% <span style="color:var(--ink-muted); font-size:12px;">(${docBooked.length}/${docAll.length})</span></div>
+                  <div class="meter-rail" style="max-width:140px;"><div class="meter-bar ${fillRate >= 80 ? "warn" : ""}" style="width:${fillRate}%;"></div></div>
+                </td>
+                <td class="mono">${docPresent.length}</td>
+                <td class="mono" style="text-align:right;"><strong>₹${fee.toLocaleString("en-IN")}</strong></td>
+              </tr>
+            `;
+            })
+            .join("");
+        }
+
+        const shifts = [
+          { label: "Morning", range: "08:00 – 12:00", start: 8, end: 12 },
+          { label: "Afternoon", range: "12:00 – 16:00", start: 12, end: 16 },
+          { label: "Evening", range: "16:00 – 20:00", start: 16, end: 20 },
+        ];
+        const shiftCounts = shifts.map((sh) => {
+          const count = booked.filter((s) => {
+            const hr = Number(String(s.time || "00:00").split(":")[0]);
+            return hr >= sh.start && hr < sh.end;
+          }).length;
+          return { ...sh, count };
+        });
+        const maxShift = Math.max(...shiftCounts.map((s) => s.count), 1);
+        const peakShift = [...shiftCounts].sort((a, b) => b.count - a.count)[0];
+        document.getElementById("anShiftGrid").innerHTML = shiftCounts
+          .map((sh) => {
+            const pct = Math.round((sh.count / maxShift) * 100);
+            const isPeak = peakShift.count > 0 && sh.count === peakShift.count;
+            return `
+            <div class="shift-card ${isPeak ? "peak" : ""}">
+              <div style="font-size:13px; font-weight:600;">${sh.label}</div>
+              <div class="mono" style="font-size:11.5px; color:var(--ink-muted);">${sh.range}</div>
+              <div class="serif" style="font-size:26px; line-height:1;">${sh.count}</div>
+              <div class="meter-rail"><div class="meter-bar" style="width:${pct}%;"></div></div>
+            </div>
+          `;
+          })
+          .join("");
+
+        let insightText = "";
+        if (!booked.length) {
+          insightText =
+            "No OPD bookings yet in this window — publish slots to start tracking demand.";
+        } else if (showRate >= 80) {
+          insightText = `Strong show-up conversion (${showRate}%). Peak demand is in the ${peakShift.label.toLowerCase()} shift with ${peakShift.count} booking${peakShift.count === 1 ? "" : "s"}.`;
+        } else if (showRate >= 50) {
+          insightText = `Moderate conversion (${showRate}%). ${booked.length - present.length} booked patient${booked.length - present.length === 1 ? "" : "s"} still awaiting check-in.`;
+        } else {
+          insightText = `Low conversion (${showRate}%). Consider reminder outreach to ${booked.length - present.length} awaiting patient${booked.length - present.length === 1 ? "" : "s"}.`;
+        }
+        document.getElementById("anInsightText").textContent = insightText;
       }
 
       function renderAll() {
-        syncRoleUI();
+        const docSelect = document.getElementById("docSelect");
+        if (docSelect) {
+          const prevVal = docSelect.value;
+          docSelect.innerHTML = doctors
+            .map(
+              (d) =>
+                `<option value="${d.doctor_id}">${d.name} · ${d.department}</option>`,
+            )
+            .join("");
+          if (prevVal && doctors.some((d) => d.doctor_id === prevVal))
+            docSelect.value = prevVal;
+        }
+        const docFilter = document.getElementById("filterDoctor");
+        if (docFilter) {
+          const prevFilter = docFilter.value || "ALL";
+          docFilter.innerHTML =
+            '<option value="ALL">All Consultants</option>' +
+            doctors
+              .map((d) => `<option value="${d.doctor_id}">${d.name}</option>`)
+              .join("");
+          docFilter.value = doctors.some((d) => d.doctor_id === prevFilter)
+            ? prevFilter
+            : "ALL";
+        }
+
         const totalSlots = slots.length;
-        const bookedSlots = slots.filter((s) => s.status === "Booked");
-        const presentSlots = bookedSlots.filter(
-          (s) => s.attendance_status === "Present",
-        );
-        const freeCount = totalSlots - bookedSlots.length;
-        const utilPct = totalSlots
-          ? Math.round((bookedSlots.length / totalSlots) * 100)
+        const booked = slots.filter((s) => s.status === "Booked");
+        const present = booked.filter((s) => s.attendance_status === "Present");
+        const free = slots.filter((s) => s.status === "Free");
+        const util = totalSlots
+          ? Math.round((booked.length / totalSlots) * 100)
           : 0;
-        const attPct = bookedSlots.length
-          ? Math.round((presentSlots.length / bookedSlots.length) * 100)
+        const arrivalRate = booked.length
+          ? Math.round((present.length / booked.length) * 100)
           : 0;
-        const openHandoffs = handoffs.filter((h) => h.status === "Open").length;
+        const fuRatio = booked.length
+          ? Math.min(
+              Math.round((followups.length / Math.max(booked.length, 1)) * 100),
+              100,
+            )
+          : 0;
+        const freeRatio = totalSlots
+          ? Math.round((free.length / totalSlots) * 100)
+          : 0;
 
-        document.getElementById("badgeBooked").textContent = bookedSlots.length;
-        document.getElementById("badgeDates").textContent = new Set(
-          slots.map((s) => s.date),
-        ).size;
-        document.getElementById("badgeFollowups").textContent =
-          followups.length;
-        const hBadge = document.getElementById("badgeHandoffs");
-        hBadge.textContent = openHandoffs;
-        hBadge.classList.toggle("warn", openHandoffs > 0);
-
-        document.getElementById("kpiBooked").textContent = bookedSlots.length;
         document.getElementById("kpiBookedTotal").textContent =
           `of ${totalSlots} slots`;
-        document.getElementById("barBooked").style.width = `${utilPct}%`;
-
-        document.getElementById("kpiPresent").textContent = presentSlots.length;
+        document.getElementById("kpiBooked").textContent = booked.length;
+        document.getElementById("kpiUtil").textContent = `${util}% utilization`;
+        document.getElementById("barBooked").style.width = `${util}%`;
+        document.getElementById("kpiPresent").textContent = present.length;
         document.getElementById("kpiAttendanceRate").textContent =
-          `${attPct}% checked in`;
-        document.getElementById("barPresent").style.width = `${attPct}%`;
-
+          `${arrivalRate}% arrived`;
+        document.getElementById("barPresent").style.width = `${arrivalRate}%`;
         document.getElementById("kpiFollowups").textContent = followups.length;
-        document.getElementById("barFollowups").style.width =
-          `${bookedSlots.length ? Math.min(Math.round((followups.length / bookedSlots.length) * 100), 100) : 0}%`;
+        document.getElementById("barFollowups").style.width = `${fuRatio}%`;
+        document.getElementById("kpiFree").textContent = free.length;
+        document.getElementById("barFree").style.width = `${freeRatio}%`;
 
-        document.getElementById("kpiFree").textContent = freeCount;
-        document.getElementById("kpiUtil").textContent =
-          `${utilPct}% utilization`;
-        document.getElementById("barFree").style.width =
-          `${totalSlots ? Math.round((freeCount / totalSlots) * 100) : 0}%`;
+        const badgeBooked = document.getElementById("badgeBooked");
+        if (badgeBooked) badgeBooked.textContent = booked.length;
+        const badgeDates = document.getElementById("badgeDates");
+        if (badgeDates)
+          badgeDates.textContent = new Set(slots.map((s) => s.date)).size;
+        const badgeFollowups = document.getElementById("badgeFollowups");
+        if (badgeFollowups) badgeFollowups.textContent = followups.length;
+        const badgeHandoffs = document.getElementById("badgeHandoffs");
+        if (badgeHandoffs)
+          badgeHandoffs.textContent = handoffs.filter(
+            (h) => h.status === "Open",
+          ).length;
+        const badgeAnalytics = document.getElementById("badgeAnalytics");
+        if (badgeAnalytics) badgeAnalytics.textContent = `${util}%`;
 
-        const prevDocFilter = document.getElementById("filterDoctor").value;
-        document.getElementById("docSelect").innerHTML = doctors
-          .map(
-            (d) =>
-              `<option value="${d.doctor_id}">${d.name} (${d.department})</option>`,
-          )
-          .join("");
-        document.getElementById("filterDoctor").innerHTML =
-          '<option value="ALL">All Consultants</option>' +
-          doctors
-            .map((d) => `<option value="${d.doctor_id}">${d.name}</option>`)
-            .join("");
-        document.getElementById("filterDoctor").value = prevDocFilter || "ALL";
+        syncRoleUI();
 
-        renderOverviewTable();
-        renderDateExplorer();
-        renderFollowupQueue();
-        renderConsultantsAndDesk();
+        if (currentPage === "overview") renderOverviewTable();
+        if (currentPage === "dates") renderDateExplorer();
+        if (currentPage === "followups") renderFollowupQueue();
+        if (currentPage === "consultants") renderConsultantsAndDesk();
+        if (currentPage === "analytics") renderAnalytics();
       }
 
       loadServerState(false);
